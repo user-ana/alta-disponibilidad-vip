@@ -13,11 +13,11 @@ Este proyecto forma parte de **ACE-0623 Arquitectura de Computadoras**.
 ## Vista previa
 
 <p align="center">
-  <img src="./logouth.png" alt="Interfaz del sistema VIP" width="75%" />
+  <img src="./Evidencias/captura1.png" alt="Dashboard del sistema VIP" width="90%" />
 </p>
 
 <p align="center">
-  <img src="./capturaenunciadoproyecto.png" alt="Captura del enunciado del proyecto" width="75%" />
+  <img src="./Evidencias/captura2.png" alt="Estado del cluster VIP" width="75%" />
 </p>
 
 ## Descripcion
