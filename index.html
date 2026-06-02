@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA VIP HA - Monitor de Alta Disponibilidad</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #e8edf4;
+            --bg-2: #e0e5ee;
+            --bg-card: #e8edf4;
+            --bg-card-solid: #e8edf4;
+            --shadow-d: #c5cbd6;
+            --shadow-l: #ffffff;
+            --neu: 6px 6px 12px var(--shadow-d),-6px -6px 12px var(--shadow-l);
+            --neu-sm: 4px 4px 8px var(--shadow-d),-4px -4px 8px var(--shadow-l);
+            --neu-in: inset 3px 3px 6px var(--shadow-d),inset -3px -3px 6px var(--shadow-l);
+            --neu-in-sm: inset 2px 2px 4px var(--shadow-d),inset -2px -2px 4px var(--shadow-l);
+            --primary: #1089D3;
+            --primary-l: #1089D3;
+            --primary-glow: rgba(16,137,211,.25);
+            --green: #10b981;
+            --green-glow: rgba(16,185,129,.25);
+            --orange: #f59e0b;
+            --orange-glow: rgba(245,158,11,.25);
+            --red: #ef4444;
+            --red-glow: rgba(239,68,68,.25);
+            --purple: #8b5cf6;
+            --text: #0f172a;
+            --text-sub: #334155;
+            --text-muted: #64748b;
+            --font: 'Inter', system-ui, sans-serif;
+            --r: 18px;
+            --r-sm: 12px;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;font-family:var(--font)}
+        body{background:#e8edf4;color:var(--text);height:100vh;overflow:hidden;-webkit-user-select:none;-ms-user-select:none;user-select:none}
+        input, textarea { -webkit-user-select:auto; user-select:auto; }
+
+        /* ===== ANIM ===== */
+        @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes dotPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.4}}
+        @keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+        @keyframes flow{0%{left:-30%}100%{left:130%}}
+        @keyframes pulseLux{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.02)}}
+        @keyframes loadRun{to{width:100%}}
+        @keyframes blurFade{from{filter:blur(8px);opacity:0;transform:translateY(16px)}to{filter:blur(0);opacity:1;transform:translateY(0)}}
+        @keyframes slideIn{from{transform:translateX(110%) scale(.95);opacity:0}to{transform:translateX(0) scale(1);opacity:1}}
+        @keyframes slideOut{from{transform:translateX(0);opacity:1}to{transform:translateX(110%);opacity:0}}
+        @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+        @keyframes barGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+        @keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+        @keyframes glow{0%,100%{opacity:.5}50%{opacity:1}}
+        @keyframes logReveal{0%{opacity:0;transform:translateX(-8px)}100%{opacity:1;transform:translateX(0)}}
+        @keyframes logGlow{0%{background:rgba(16,137,211,0.06)}100%{background:transparent}}
+        @keyframes logGlowMini{0%{background:rgba(16,137,211,0.08)}100%{background:transparent}}
+        @keyframes colorBreath{0%,100%{color:#1089D3}33%{color:#0ea5e9}66%{color:#06b6d4}}
+        @keyframes glowBreath{0%,100%{box-shadow:0 0 8px rgba(16,137,211,.15)}50%{box-shadow:0 0 20px rgba(16,137,211,.3)}}
+        @keyframes iconPop{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+        @keyframes borderPulse{0%,100%{box-shadow:var(--neu-in)}50%{box-shadow:var(--neu-in),0 0 12px rgba(16,137,211,.12)}}
+        @keyframes heroGrad{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+        @keyframes slideUp{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+        @keyframes rippleIn{0%{transform:scale(0);opacity:.6}100%{transform:scale(2.5);opacity:0}}
+
+        /* ===== SPLASH ===== */
+        #splash-screen{position:fixed;inset:0;z-index:50000;background:#e8edf4;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:clip-path 1.5s cubic-bezier(1,0,0,1),opacity 1.5s ease}
+        .splash-logo{width:120px;height:120px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;font-weight:900;color:#1089D3;background:#e8edf4;border-radius:32px;margin-bottom:2rem;animation:pulseLux 2.5s infinite ease-in-out;box-shadow:8px 8px 16px #c5cbd6,-8px -8px 16px #ffffff}
+        .load-bar{width:280px;height:4px;background:#e8edf4;border-radius:20px;overflow:hidden;margin-top:22px;box-shadow:inset 2px 2px 5px #c5cbd6,inset -2px -2px 5px #ffffff}
+        .load-progress{width:0%;height:100%;background:linear-gradient(90deg,#1089D3,#0ea5e9,#06b6d4);border-radius:20px;animation:loadRun 2.8s cubic-bezier(.65,0,.35,1) forwards;box-shadow:0 0 8px rgba(16,137,211,.3)}
+
+        /* ===== LOGIN ===== */
+        @keyframes shakeX{0%,100%{transform:translateX(0)}15%,45%,75%{transform:translateX(-6px)}30%,60%,90%{transform:translateX(6px)}}
+
+        #login-overlay{position:fixed;inset:0;z-index:10000;background:#e8edf4;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity 1.5s ease-out,transform 1.5s cubic-bezier(.2,.8,.2,1);transform:scale(.98)}
+        #login-overlay.active{opacity:1;visibility:visible;transform:scale(1)}
+        .portal{width:1060px;height:620px;display:flex;overflow:hidden;background:#e8edf4;border-radius:30px;border:none;box-shadow:12px 12px 24px #c5cbd6,-12px -12px 24px #ffffff;transition:all 1s ease}
+        .side-brand{width:42%;padding:3.5rem;border-right:none;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateX(-20px);transition:all .8s ease .5s;background:#e8edf4;position:relative}
+        .side-brand::after{content:'';position:absolute;right:0;top:10%;height:80%;width:1px;background:linear-gradient(180deg,transparent,#c5cbd6,transparent)}
+        .side-auth{width:58%;padding:3.5rem 4rem;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateX(20px);transition:all .8s ease .7s}
+        #login-overlay.active .side-brand,#login-overlay.active .side-auth{opacity:1;transform:translateX(0)}
+        .logo-box{width:58px;height:58px;margin-bottom:20px;display:flex;align-items:center;justify-content:center;color:white;font-size:1.3rem;font-weight:900;border-radius:18px;background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;animation:heroGrad 6s ease infinite,float 4s ease-in-out infinite;box-shadow:6px 6px 14px #c5cbd6,-4px -4px 10px #ffffff,0 4px 16px rgba(16,137,211,.2)}
+        .side-title{font-size:1.6rem;font-weight:900;line-height:1.2;margin-bottom:14px;color:#0f172a}
+        .feat-list{margin-top:24px;display:flex;flex-direction:column;gap:14px}
+        .feat-item{font-size:.8rem;font-weight:600;color:#64748b;display:flex;align-items:center;gap:11px;transition:all .3s}
+        .feat-item:hover{color:#1089D3;transform:translateX(4px)}
+        .feat-item i{color:#1089D3;font-size:.78rem;width:18px;height:18px;display:flex;align-items:center;justify-content:center}
+        .role-nav{display:flex;gap:12px;margin-bottom:1.8rem}
+        .role-btn{flex:1;padding:14px;border-radius:14px;border:none;cursor:pointer;font-weight:700;text-transform:uppercase;font-size:.7rem;letter-spacing:.8px;color:#64748b;background:#e8edf4;box-shadow:5px 5px 10px #c5cbd6,-5px -5px 10px #ffffff;transition:all .3s cubic-bezier(.22,1,.36,1)}
+        .role-btn:hover{color:#1089D3;transform:translateY(-2px)}
+        .role-btn:active{box-shadow:inset 3px 3px 6px #c5cbd6,inset -3px -3px 6px #ffffff}
+        .role-btn.active{color:white;background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;animation:heroGrad 5s ease infinite;box-shadow:inset 2px 2px 4px rgba(0,0,0,.15),0 4px 14px rgba(16,137,211,.25);transform:translateY(0)}
+
+        /* Inputs — inset neumorphic 3D */
+        .ipt-wrap{position:relative;width:100%;margin-bottom:14px}
+        .ipt-wrap .ipt{margin-bottom:0;width:100%}
+        .ipt-wrap label{position:absolute;left:20px;top:50%;transform:translateY(-50%);font-size:.84rem;color:#64748b;font-weight:600;pointer-events:none;transition:all .3s cubic-bezier(.22,1,.36,1)}
+        .ipt-wrap .ipt:focus~label,.ipt-wrap .ipt:not(:placeholder-shown)~label{top:7px;transform:translateY(0);font-size:.56rem;font-weight:800;color:#1089D3;letter-spacing:.5px}
+        .ipt{width:100%;border:none;padding:20px 20px 10px;outline:none;color:#0f172a;font-weight:600;font-size:.88rem;user-select:text;border-radius:14px;background:#e8edf4;box-shadow:inset 4px 4px 8px #c5cbd6,inset -4px -4px 8px #ffffff;transition:all .3s cubic-bezier(.22,1,.36,1)}
+        .ipt:focus{box-shadow:inset 4px 4px 8px #bcc2ce,inset -4px -4px 8px #ffffff,0 0 0 2px rgba(16,137,211,.2);background:#e5eaf2}
+        .ipt::placeholder{color:transparent}
+        .ipt:not(:focus)::placeholder{color:transparent}
+        .pass-wrap{position:relative;width:100%}
+        .pass-wrap .ipt{padding-right:50px}
+        .pass-toggle{position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;color:#64748b;transition:all .3s;z-index:10;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#e8edf4;box-shadow:2px 2px 5px #c5cbd6,-2px -2px 5px #ffffff}
+        .pass-toggle:hover{color:#1089D3;box-shadow:inset 2px 2px 4px #c5cbd6,inset -2px -2px 4px #ffffff}
+        .btn-login{width:100%;border:none;padding:17px;border-radius:16px;cursor:pointer;background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;animation:heroGrad 5s ease infinite;color:white;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;font-size:.85rem;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .3s cubic-bezier(.22,1,.36,1);margin-top:10px;box-shadow:6px 6px 14px #c5cbd6,-4px -4px 10px #ffffff,0 4px 16px rgba(16,137,211,.2);position:relative;overflow:hidden}
+        .btn-login::after{content:'';position:absolute;top:50%;left:50%;width:0;height:0;background:rgba(255,255,255,.12);border-radius:50%;transform:translate(-50%,-50%);transition:width .5s,height .5s}
+        .btn-login:hover{transform:translateY(-3px);box-shadow:8px 8px 18px #c5cbd6,-6px -6px 14px #ffffff,0 8px 24px rgba(16,137,211,.25)}
+        .btn-login:hover::after{width:300%;height:300%}
+        .btn-login:active{transform:translateY(0);box-shadow:inset 3px 3px 6px rgba(0,0,0,.15),0 2px 8px rgba(16,137,211,.15)}
+        .btn-login.shake{animation:shakeX .5s ease}
+        .btn-dl{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:white;text-decoration:none;transition:all .3s ease;box-shadow:4px 4px 10px #c5cbd6,-4px -4px 10px #ffffff;border:none;cursor:pointer;margin-top:0}
+        .btn-dl.b-blue{background:linear-gradient(135deg,#1089D3,#0ea5e9)}
+        .btn-dl.b-blue:hover{transform:translateY(-3px);box-shadow:6px 6px 14px #c5cbd6,-4px -4px 10px #ffffff,0 6px 18px rgba(16,137,211,.3)}
+        .btn-dl.b-purp{background:linear-gradient(135deg,#8b5cf6,#a78bfa)}
+        .btn-dl.b-purp:hover{transform:translateY(-3px);box-shadow:6px 6px 14px #c5cbd6,-4px -4px 10px #ffffff,0 6px 18px rgba(139,92,246,.3)}
+        .help-guide{margin-top:2rem;width:100%}
+        .accordion{width:100%;border-radius:14px;cursor:pointer;transition:.4s}
+        .acc-head{padding:14px 18px;display:flex;align-items:center;gap:12px;border-radius:14px;transition:all .3s;background:#e8edf4;box-shadow:4px 4px 8px #c5cbd6,-4px -4px 8px #ffffff}
+        .acc-head:hover{color:#1089D3;transform:translateY(-1px);box-shadow:6px 6px 12px #c5cbd6,-6px -6px 12px #ffffff}
+        .acc-body{max-height:0;opacity:0;overflow:hidden;transition:all .8s cubic-bezier(.25,.1,.25,1)}
+        .accordion.open .acc-body{max-height:250px;opacity:1}
+        .accordion.open .acc-head{box-shadow:inset 3px 3px 6px #c5cbd6,inset -3px -3px 6px #ffffff;color:#1089D3}
+        .acc-inner{padding:16px 18px 18px;margin-top:10px;border-left:3px solid #1089D3;font-size:.8rem;color:#64748b;line-height:1.7}
+        .chev{margin-left:auto;transition:.4s;color:#64748b}
+        .accordion.open .chev{transform:rotate(180deg);color:#1089D3}
+
+        /* ===== TOASTS — Neumorphic ===== */
+        @keyframes toastIn{from{transform:translateX(100%) scale(.9);opacity:0}to{transform:translateX(0) scale(1);opacity:1}}
+        @keyframes toastOut{from{transform:translateX(0) scale(1);opacity:1}to{transform:translateX(100%) scale(.9);opacity:0}}
+        @keyframes toastProgress{from{width:100%}to{width:0%}}
+        #noti{position:fixed;top:20px;right:20px;z-index:20000;display:flex;flex-direction:column;gap:12px}
+        .toast{width:360px;padding:0;border-radius:18px;background:var(--bg);box-shadow:var(--neu);display:flex;align-items:stretch;animation:toastIn .45s cubic-bezier(.175,.885,.32,1.275) forwards;position:relative;overflow:hidden}
+        .toast.leaving{animation:toastOut .35s ease forwards}
+        .toast-stripe{width:4px;flex-shrink:0;border-radius:18px 0 0 18px}
+        .toast-stripe.success{background:linear-gradient(180deg,#34d399,#10b981)}
+        .toast-stripe.error{background:linear-gradient(180deg,#f87171,#ef4444)}
+        .toast-body{flex:1;padding:14px 16px;display:flex;align-items:center;gap:12px}
+        .toast-badge{display:none}
+        .toast-ic{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.95rem;box-shadow:var(--neu-in-sm)}
+        .toast-ic.success{color:var(--green)}
+        .toast-ic.error{color:var(--red)}
+        .toast-txt{font-weight:700;font-size:.74rem;color:var(--text)}
+        .toast-sub{font-size:.56rem;color:var(--text-muted);margin-top:2px;font-weight:500}
+        .toast-close{position:absolute;top:8px;right:10px;width:22px;height:22px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);font-size:.6rem;transition:all .2s;background:transparent;border:none;font-family:var(--font)}
+        .toast-close:hover{box-shadow:var(--neu-in-sm);color:var(--text)}
+        .toast-progress{position:absolute;bottom:0;left:4px;right:0;height:3px;background:var(--bg);box-shadow:var(--neu-in-sm);border-radius:0 0 18px 0}
+        .toast-progress-bar{height:100%;border-radius:0 0 18px 0;animation:toastProgress 3.5s linear forwards}
+        .toast-progress-bar.success{background:var(--green)}
+        .toast-progress-bar.error{background:var(--red)}
+
+        /* ======================================================
+           DASHBOARD — Light Neumorphic
+           ====================================================== */
+        #dashboard{opacity:0;visibility:hidden;transition:.8s ease;width:100%;height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);padding:18px}
+
+        .dash-panel{width:100%;height:100%;display:flex;background:var(--bg);border-radius:28px;box-shadow:12px 12px 24px var(--shadow-d),-12px -12px 24px var(--shadow-l);overflow:hidden}
+
+        /* --- Sidebar --- */
+        .sidebar{width:250px;height:100%;display:flex;flex-direction:column;background:var(--bg);flex-shrink:0;padding:0;z-index:10;position:relative}
+        .sidebar::after{content:'';position:absolute;right:0;top:10%;height:80%;width:1px;background:linear-gradient(180deg,transparent,var(--shadow-d),transparent)}
+        .sb-brand{padding:24px 22px 20px;display:flex;align-items:center;gap:14px}
+        .sb-logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:.7rem;box-shadow:4px 4px 10px var(--shadow-d),-3px -3px 8px var(--shadow-l),0 4px 14px rgba(16,137,211,.2);animation:float 4s ease-in-out infinite,heroGrad 6s ease infinite}
+        .sb-brand h2{font-size:.9rem;font-weight:800;color:var(--text);line-height:1.2}
+        .sb-brand p{font-size:.65rem;color:var(--text-muted);font-weight:600;margin-top:2px}
+
+        .sb-nav{padding:16px 14px;display:flex;flex-direction:column;gap:5px;flex:1}
+        .sb-tab{padding:12px 16px;border-radius:12px;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--text-muted);transition:all .3s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;gap:12px;position:relative}
+        .sb-tab i{font-size:.82rem;width:18px;text-align:center;transition:all .3s}
+        .sb-tab:hover{color:var(--text);transform:translateX(2px)}
+        .sb-tab.active{color:var(--primary);font-weight:700;box-shadow:var(--neu-in);background:var(--bg);animation:borderPulse 3s ease infinite}
+        .sb-tab.active i{color:var(--primary);animation:colorBreath 4s ease infinite}
+        .sb-tab.active::before{content:'';position:absolute;left:-2px;top:50%;transform:translateY(-50%);width:4px;height:22px;border-radius:0 6px 6px 0;background:linear-gradient(180deg,#1089D3,#0ea5e9,#06b6d4);background-size:100% 300%;animation:heroGrad 3s ease infinite;box-shadow:2px 0 8px rgba(16,137,211,.25)}
+
+        .sb-status{padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+        .sb-pill{display:flex;align-items:center;gap:8px;font-size:.72rem;font-weight:600;color:var(--green)}
+        .sb-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green-glow)}
+        .sb-uptime{font-size:.65rem;color:var(--text-muted);font-weight:500;font-family:monospace}
+        .sb-logout{padding:9px 16px;border-radius:12px;border:none;background:var(--bg);box-shadow:var(--neu-sm);color:var(--text-muted);font-size:.72rem;font-weight:600;cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:8px;font-family:var(--font)}
+        .sb-logout:hover{color:var(--red);box-shadow:var(--neu-in)}
+        .sb-logout i{font-size:.7rem}
+
+        /* --- Content --- */
+        .content{flex:1;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+
+        /* --- Top Header --- */
+        .tophead{padding:18px 28px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+        .tophead-title{font-size:1.15rem;font-weight:800;color:var(--text)}
+        .tophead-title span{color:var(--text-muted);font-weight:500;font-size:.85rem;margin-left:8px}
+
+        /* --- Main --- */
+        .main{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 28px 20px;display:flex;flex-direction:column}
+        .main::-webkit-scrollbar{width:0;display:none}
+        .main{-ms-overflow-style:none;scrollbar-width:none}
+        .page{display:none;flex:1;gap:16px}
+        .page.active{display:flex;flex-direction:column;animation:fadeUp .35s cubic-bezier(.22,1,.36,1) both}
+
+        .row{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;flex-shrink:0}
+        .row.grow{flex:1;min-height:0}
+        .c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+
+        /* ===== CARDS ===== */
+        .card{background:var(--bg-card);border-radius:var(--r);padding:24px;box-shadow:var(--neu);transition:all .35s ease;overflow:hidden;display:flex;flex-direction:column}
+        .card:hover{transform:translateY(-2px);box-shadow:8px 8px 16px var(--shadow-d),-8px -8px 16px var(--shadow-l)}
+        .card.fill{min-height:0}
+        .card-t{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+        .card-t i{color:var(--primary);font-size:.8rem;animation:colorBreath 5s ease infinite}
+        .card:hover .card-t i{animation:iconPop .4s ease}
+
+        /* ===== HERO VIP ===== */
+        .hero-vip{padding:28px;display:flex;align-items:center;gap:22px;background:var(--bg);position:relative;overflow:hidden;box-shadow:var(--neu)}
+        .hero-vip::before{content:'';position:absolute;top:-50%;right:-15%;width:250px;height:250px;background:radial-gradient(circle,rgba(16,137,211,.06) 0%,transparent 70%);pointer-events:none}
+        .hero-vip .h-icon{width:58px;height:58px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;color:white;box-shadow:5px 5px 12px var(--shadow-d),-3px -3px 8px var(--shadow-l),0 4px 16px rgba(16,137,211,.2);flex-shrink:0;animation:float 4s ease-in-out infinite,heroGrad 6s ease infinite,glowBreath 3s ease infinite}
+        .hero-vip .h-val{font-size:2rem;font-weight:900;color:var(--text);letter-spacing:-.5px;line-height:1}
+        .hero-vip .h-label{font-size:.72rem;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:1px;margin-top:6px;animation:colorBreath 5s ease infinite}
+
+        /* Stats */
+        .stat-sm{text-align:center;padding:20px 14px}
+        .stat-sm .s-icon{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:1rem;box-shadow:var(--neu-in-sm);transition:all .4s cubic-bezier(.22,1,.36,1)}
+        .stat-sm .s-icon i{transition:all .4s}
+        .stat-sm:hover .s-icon{transform:translateY(-3px) scale(1.05);box-shadow:var(--neu-sm)}
+        .stat-sm:hover .s-icon i{animation:iconPop .5s ease}
+        .stat-sm .s-val{font-size:1.6rem;font-weight:900;margin-bottom:2px}
+        .stat-sm .s-label{font-size:.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+
+        /* ===== BADGES ===== */
+        .b{padding:5px 12px;border-radius:8px;font-size:.65rem;font-weight:700;display:inline-flex;align-items:center;gap:5px;letter-spacing:.3px;box-shadow:var(--neu-in-sm)}
+        .b::before{content:'';width:6px;height:6px;border-radius:50%}
+        .b-ok{color:var(--green)}.b-ok::before{background:var(--green);box-shadow:0 0 6px var(--green-glow);animation:dotPulse 3s infinite}
+        .b-warn{color:var(--orange)}.b-warn::before{background:var(--orange);box-shadow:0 0 6px var(--orange-glow)}
+        .b-err{color:var(--red)}.b-err::before{background:var(--red);box-shadow:0 0 6px var(--red-glow)}
+        .b-info{color:var(--primary)}.b-info::before{background:var(--primary);box-shadow:0 0 6px var(--primary-glow)}
+
+        /* ===== NODES ===== */
+        .node{border-radius:var(--r);padding:22px 16px;text-align:center;background:var(--bg);box-shadow:var(--neu-sm);transition:all .35s ease;position:relative;overflow:hidden}
+        .node:hover{transform:translateY(-3px);box-shadow:8px 8px 16px var(--shadow-d),-8px -8px 16px var(--shadow-l)}
+        .node .n-ic{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;box-shadow:var(--neu-in);transition:all .4s ease}
+        .node .n-ic i{font-size:1.3rem;color:var(--text-muted);transition:all .4s}
+        .node:hover .n-ic{box-shadow:var(--neu-in),0 0 10px rgba(16,137,211,.08)}
+        .node:hover .n-ic i{color:#0ea5e9;animation:iconPop .4s ease}
+        .node .nn{font-weight:800;font-size:.95rem;margin-bottom:4px;color:var(--text)}
+        .node .ns{font-size:.7rem;color:var(--text-muted);font-weight:600;background:var(--bg);box-shadow:var(--neu-in-sm);padding:4px 12px;border-radius:8px;display:inline-block}
+        .node.master{box-shadow:var(--neu);background:var(--bg)}
+        .node.master::before{content:'PRIMARY';position:absolute;top:10px;right:10px;font-size:.48rem;font-weight:800;letter-spacing:1px;color:white;background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;animation:heroGrad 4s ease infinite,glowBreath 3s ease infinite;padding:3px 10px;border-radius:8px}
+        .node.master .n-ic{box-shadow:var(--neu-in);background:rgba(16,137,211,.05)}
+        .node.master .n-ic i{color:var(--primary);animation:float 3s ease-in-out infinite,colorBreath 4s ease infinite}
+        .node.dead{box-shadow:var(--neu-sm);background:#fef2f2}
+        .node.dead .n-ic{box-shadow:var(--neu-in);background:rgba(239,68,68,.05)}
+        .node.dead .n-ic i{color:var(--red);animation:dotPulse 1s infinite}
+        .node.dead::before{content:'DOWN';position:absolute;top:10px;right:10px;font-size:.48rem;font-weight:800;letter-spacing:1px;color:white;background:var(--red);padding:3px 10px;border-radius:8px;box-shadow:0 2px 10px var(--red-glow)}
+
+        .prog{height:5px;border-radius:8px;box-shadow:var(--neu-in-sm);margin-top:8px;overflow:hidden}
+        .prog-f{height:100%;border-radius:8px;background:linear-gradient(90deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 100%;animation:heroGrad 4s ease infinite;transition:width 1s ease;position:relative}
+        .prog-f::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);background-size:200% 100%;animation:shimmer 2s infinite}
+
+        .cpu-chart{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:8px;justify-content:center}
+        .cpu-bar{width:7px;min-height:6px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#06b6d4,#0ea5e9,#1089D3);animation:barGrow .6s ease both;transform-origin:bottom;transition:all .3s cubic-bezier(.22,1,.36,1)}
+        .cpu-bar:hover{filter:brightness(1.15);transform:scaleY(1.1) scaleX(1.3)}
+
+        /* ===== BUTTONS ===== */
+        .btn{padding:11px 20px;border-radius:12px;border:none;background:var(--bg);box-shadow:var(--neu-sm);color:var(--text-sub);font-weight:700;font-size:.78rem;cursor:pointer;transition:all .3s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;gap:8px;font-family:var(--font)}
+        .btn i{color:var(--text-muted);font-size:.78rem;transition:all .3s}
+        .btn:hover{transform:translateY(-2px);box-shadow:var(--neu);color:var(--primary)}
+        .btn:hover i{color:var(--primary)}
+        .btn:active{box-shadow:var(--neu-in);transform:translateY(0)}
+        .btn-p{color:white;background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;animation:heroGrad 5s ease infinite;box-shadow:4px 4px 10px var(--shadow-d),-3px -3px 8px var(--shadow-l),0 4px 14px rgba(16,137,211,.2)}
+        .btn-p i{color:rgba(255,255,255,.85)}
+        .btn-p:hover{box-shadow:6px 6px 14px var(--shadow-d),-4px -4px 10px var(--shadow-l),0 6px 20px rgba(16,137,211,.25);transform:translateY(-2px);color:white;background:linear-gradient(135deg,#0d78b8,#0a5f94);border:none}
+        .btn-p:active{box-shadow:inset 2px 2px 4px rgba(0,0,0,.15);transform:translateY(0)}
+        .btn-s{padding:7px 14px;font-size:.64rem;border-radius:10px}
+
+        /* ===== RULES ===== */
+        .rule{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:12px;background:var(--bg);box-shadow:var(--neu-sm);margin-bottom:10px;transition:all .3s ease}
+        .rule:hover{transform:translateX(3px);box-shadow:var(--neu)}
+        .rule-n{font-size:.85rem;font-weight:700;color:var(--text)}
+        .rule-p{font-size:.7rem;color:var(--text-muted);font-weight:500;margin-top:2px;font-family:monospace}
+
+        /* Config */
+        .cfg{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(197,203,214,.3)}
+        .cfg:last-child{border-bottom:none}
+        .cfg-l{font-size:.8rem;color:var(--text-muted);font-weight:500}
+        .cfg-v{font-size:.85rem;font-weight:700;color:var(--text)}
+
+        /* Topology */
+        .topo{display:flex;align-items:center;justify-content:center;gap:0;padding:24px 12px;flex-wrap:nowrap}
+        .topo-n{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 28px;border-radius:var(--r);background:var(--bg);box-shadow:var(--neu-sm);text-align:center;transition:all .3s ease;min-width:110px}
+        .topo-n:hover{transform:translateY(-3px);box-shadow:var(--neu)}
+        .topo-n.hl{box-shadow:var(--neu-in)}
+        .topo-n .tp-ic{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:var(--neu-in-sm);transition:all .3s}
+        .topo-n .tp-ic i{font-size:1.1rem;color:var(--text-muted);transition:all .3s}
+        .topo-n:hover .tp-ic i{color:#0ea5e9;animation:iconPop .4s ease}
+        .topo-n.hl .tp-ic i{color:var(--primary)}
+        .topo-n.tp-dead .tp-ic{background:rgba(239,68,68,.05)}
+        .topo-n.tp-dead .tp-ic i{color:var(--red);animation:dotPulse 1.2s infinite}
+        .topo-n .tn{font-size:.78rem;font-weight:700}
+        .topo-n .ts{font-size:.62rem;color:var(--text-muted);font-weight:500}
+        .topo-a{width:36px;height:3px;background:var(--bg);flex-shrink:0;border-radius:4px;box-shadow:var(--neu-in-sm);position:relative;overflow:hidden}
+        .topo-a::after{content:'';position:absolute;top:0;left:-30%;width:30%;height:100%;background:linear-gradient(90deg,transparent,#0ea5e9,#1089D3,transparent);animation:flow 1.8s infinite linear;border-radius:4px}
+
+        /* Logs */
+        .log-w{flex:1;overflow:hidden;min-height:0;position:relative;-webkit-mask-image:linear-gradient(to bottom,black 80%,transparent 100%);mask-image:linear-gradient(to bottom,black 80%,transparent 100%);padding-bottom:10px}
+        .log-r{display:grid;grid-template-columns:80px 1fr 90px 70px;gap:10px;padding:10px 16px;border-radius:10px;font-size:.76rem;align-items:center;margin-bottom:4px;transition:all .25s;background:transparent}
+        .log-r:hover{background:var(--bg);box-shadow:var(--neu-sm);transform:translateY(-1px)}
+        .log-t{font-weight:700;color:var(--text-muted);font-size:.7rem;font-family:monospace}
+        .log-e{font-weight:700;color:var(--text);font-size:.78rem}
+        .log-n{font-weight:600;color:var(--text-sub);font-size:.7rem}
+        .log-h{display:grid;grid-template-columns:80px 1fr 90px 70px;gap:10px;padding:12px 16px;font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:white;margin-bottom:10px;background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;animation:heroGrad 6s ease infinite;box-shadow:4px 4px 10px var(--shadow-d),-3px -3px 8px var(--shadow-l),0 4px 14px rgba(16,137,211,.15);border-radius:14px}
+
+        /* Team */
+        .team-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+        .team-card{display:flex;align-items:center;gap:16px;padding:20px;border-radius:16px;background:var(--bg);box-shadow:var(--neu-sm);transition:all .3s ease}
+        .team-card:hover{transform:translateY(-3px);box-shadow:var(--neu)}
+        .tc-av{width:48px;height:48px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:800;color:white;box-shadow:3px 3px 8px var(--shadow-d),-2px -2px 6px var(--shadow-l);transition:.3s}
+        .team-card:hover .tc-av{transform:scale(1.08)}
+        .tc-name{font-weight:700;font-size:.92rem;margin-bottom:4px;color:var(--text)}
+        .tc-id{font-size:.74rem;color:var(--primary);font-family:monospace;font-weight:600;background:var(--bg);box-shadow:var(--neu-in-sm);display:inline-block;padding:4px 12px;border-radius:8px}
+        .tc-role{font-size:.7rem;color:var(--text-muted);font-weight:500;margin-top:6px;display:flex;align-items:center;gap:6px}
+        .tc-role::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--text-muted)}
+
+        /* Info */
+        .info-block{background:var(--bg);box-shadow:var(--neu);border-radius:var(--r);padding:24px;margin-bottom:16px}
+        .info-block h2{font-size:1rem;font-weight:800;margin-bottom:4px;color:var(--text)}
+        .info-sub{font-size:.85rem;color:var(--text-sub);line-height:1.7;margin-top:8px}
+        .info-tags{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+        .info-tag{padding:7px 18px;border-radius:50px;font-size:.72rem;font-weight:700;background:var(--bg);box-shadow:var(--neu-sm);color:var(--primary);transition:all .3s;cursor:pointer}
+        .info-tag:hover{background:linear-gradient(135deg,#1089D3,#0ea5e9);color:white;transform:translateY(-3px) scale(1.05);box-shadow:var(--neu),0 4px 14px var(--primary-glow);animation:glowBreath 2s ease infinite}
+
+        /* Manual Hover Cards */
+        .man-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:18px}
+        .man-card{background:var(--bg);border-radius:var(--r);padding:22px;box-shadow:var(--neu-sm);position:relative;overflow:hidden;transition:all .4s ease;display:flex;flex-direction:column;cursor:crosshair;min-height:165px}
+        .man-card:hover{transform:translateY(-4px);box-shadow:var(--neu)}
+        .man-ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--text-sub);box-shadow:var(--neu-in);margin-bottom:14px;transition:all .4s ease;position:relative;z-index:2}
+        .man-card:hover .man-ic, .man-card.touched .man-ic{background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;animation:heroGrad 4s ease infinite;color:white;box-shadow:0 4px 14px rgba(16,137,211,.3);transform:scale(1.1)}
+        .man-t{font-weight:800;font-size:.9rem;color:var(--text);margin-bottom:8px;position:relative;z-index:2;transition:all .4s}
+        .man-d{font-size:.72rem;color:var(--text-sub);line-height:1.6;position:relative;z-index:2;transition:all .4s}
+        .man-card:hover .man-t,.man-card:hover .man-d, .man-card.touched .man-t, .man-card.touched .man-d{opacity:0}
+        .man-ov{position:absolute;top:100%;left:0;width:100%;height:100%;background:linear-gradient(135deg,#1089D3,#0ea5e9,#06b6d4,#1089D3);background-size:300% 300%;animation:heroGrad 6s ease infinite;transition:all .5s cubic-bezier(.22,1,.36,1);z-index:3;padding:22px;color:white;display:flex;flex-direction:column;justify-content:center}
+        .man-card:hover .man-ov, .man-card.touched .man-ov{top:0}
+        .man-ov .tag{font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.9);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+        .man-ov h3{font-weight:800;font-size:.9rem;line-height:1.2;margin-bottom:8px;transform:translateY(10px);opacity:0;transition:all .4s ease .1s}
+        .man-card:hover .man-ov h3, .man-card.touched .man-ov h3{transform:translateY(0);opacity:1}
+        .man-ov p{font-size:.74rem;line-height:1.6;font-weight:500;transform:translateY(15px);opacity:0;transition:all .4s ease .2s;color:rgba(255,255,255,.9)}
+        .man-card:hover .man-ov p, .man-card.touched .man-ov p{transform:translateY(0);opacity:1}
+
+        /* Responsive */
+        /* Responsive */
+        @media(max-width:1024px){.portal{width:95vw;height:auto;max-height:90vh;overflow-y:auto}.side-brand{padding:3rem}.side-auth{padding:3rem}.sidebar{width:60px;overflow:hidden}.sidebar::after{display:none}.sb-brand h2,.sb-brand p,.sb-tab span,.sb-uptime{display:none}.sb-nav{padding:12px 8px}.sb-tab{justify-content:center;padding:11px}.sb-status{padding:12px 8px}}
+        @media(max-width:768px){
+            #splash-screen h1{font-size:1.4rem;padding:0 10px}
+            .splash-logo{width:100px;height:100px;font-size:2rem}
+            .load-bar{width:80%}
+            #login-overlay{padding:30px 0 60px;overflow-y:auto;align-items:flex-start}
+            .portal{flex-direction:column;width:92vw;height:auto;border-radius:24px;margin-top:60px;margin-bottom:30px}
+            .side-brand{width:100%;padding:2rem;align-items:center;text-align:center}
+            .side-brand::after{display:none}
+            .side-auth{width:100%;padding:2rem}
+            
+            .dash-panel{flex-direction:column;border-radius:0;overflow-y:auto;}
+            .sidebar{width:100%;height:auto;flex-direction:row;padding:10px 15px;overflow-x:auto;display:flex;z-index:20;}
+            .sb-brand{display:none !important;}
+            .sb-nav{flex-direction:row;gap:5px;width:100%;justify-content:space-between;}
+            .sb-tab span{display:none;}
+            .sb-tab i{margin:0;font-size:1rem;}
+            .main{padding:10px 14px 20px;}
+            .row{display:flex;flex-direction:column;gap:14px;}
+            .tophead{padding:14px 14px;flex-direction:column;align-items:flex-start;gap:8px;}
+            .hero-vip{flex-direction:column;text-align:center;}
+            
+            .mob-col{flex-direction:column !important;}
+            .mob-wrap{flex-wrap:wrap !important;}
+
+            .topo{
+                overflow-x:visible;
+                justify-content:flex-start;
+                padding-bottom:20px;
+                width: max-content;
+                animation: panTopo 9s ease-in-out infinite alternate 1s;
+            }
+            @keyframes panTopo {
+                0% { transform: translateX(20px); }
+                100% { transform: translateX(calc(-100% + 75vw)); }
+            }
+
+            .log-h, .log-r{grid-template-columns: 52px 1fr 58px 62px; gap:6px; padding:10px 6px;}
+            .log-e{font-size:.65rem;}
+            
+            #noti{width:90vw;right:5vw;top:10px}
+            .toast{width:100%}
+            .sb-status{display:none}
+            .mob-logout{display:flex !important}
+            .c2,.c3,.c4,.c5,.c6,.c7,.c8,.c12{width:100%}
+            .team-grid{grid-template-columns:1fr;gap:12px;}
+            .man-grid{grid-template-columns:1fr;gap:12px;}
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SPLASH -->
+    <div id="splash-screen">
+        <div class="splash-logo">VIP</div>
+        <h1 style="font-weight:900;font-size:1.8rem;color:#0f172a;margin-bottom:25px;text-align:center;line-height:1.1;animation:blurFade 1.5s cubic-bezier(.2,.8,.2,1) forwards;">
+            ALTA <span style="color:#1089D3;">DISPONIBILIDAD</span><br>CON IP VIRTUAL (VIP)
+        </h1>
+        <div id="splash-status" style="font-weight:800;letter-spacing:5px;font-size:.75rem;color:#1089D3;text-transform:uppercase;height:1.2rem;transform:translateZ(0);">INICIANDO CLUSTER</div>
+        <div class="load-bar"><div class="load-progress"></div></div>
+        <p style="margin-top:25px;font-size:.65rem;color:#64748b;font-weight:800;letter-spacing:.5px">ACE-0623 ARQUITECTURA DE COMPUTADORAS</p>
+    </div>
+
+    <div id="noti"></div>
+
+    <!-- LOGIN -->
+    <div id="login-overlay">
+        <div class="portal">
+            <div class="side-brand">
+                <div class="logo-box">VIP</div>
+                <h1 class="side-title">Alta Disponibilidad<br>con <span style="color:#1089D3;">IP Virtual (VIP)</span></h1>
+                <p style="font-size:.8rem;color:#64748b;line-height:1.7;">Sistema centralizado para el despliegue y monitoreo de redundancia de servicios web bajo protocolo de conmutación activa.</p>
+                <div class="feat-list">
+                    <div class="feat-item"><i class="fa-solid fa-code-branch"></i> Conmutación VIP Operativa</div>
+                    <div class="feat-item"><i class="fa-solid fa-fingerprint"></i> Auditoría de Acceso TI</div>
+                    <div class="feat-item"><i class="fa-solid fa-shield-halved"></i> Seguridad UFW Integrada</div>
+                </div>
+            </div>
+            <div class="side-auth">
+                <div id="mode-label" style="font-size:.7rem;font-weight:900;color:#1089D3;letter-spacing:2px;margin-bottom:15px;text-transform:uppercase;">ACCESO ADMINISTRATIVO</div>
+                <div class="role-nav">
+                    <button class="role-btn active" id="btn-admin" onclick="setRole('admin')">Administrador</button>
+                    <button class="role-btn" id="btn-team" onclick="setRole('team')">Equipo TI</button>
+                </div>
+                <div class="ipt-wrap">
+                    <input type="text" id="user-ipt" class="ipt" placeholder=" " autocomplete="off" onkeyup="if(event.key === 'Enter') doAuth()">
+                    <label>Usuario Operativo</label>
+                </div>
+                <div class="ipt-wrap pass-wrap">
+                    <input type="password" id="pass-ipt" class="ipt" placeholder=" " onkeyup="if(event.key === 'Enter') doAuth()">
+                    <label>Clave de Red</label>
+                    <i class="fa-solid fa-eye-slash pass-toggle" id="eye-icon" onclick="togglePass()"></i>
+                </div>
+                <button class="btn-login" onclick="doAuth()" id="master-btn">Ingresar al Sistema</button>
+                <div class="help-guide">
+                    <div class="accordion">
+                        <div class="acc-head" onclick="this.parentElement.classList.toggle('open')">
+                            <div style="width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#e8edf4;box-shadow:inset 2px 2px 5px #c5cbd6,inset -2px -2px 5px #ffffff;flex-shrink:0"><i class="fa-solid fa-circle-question" style="color:#1089D3;font-size:.85rem"></i></div>
+                            <div><div style="font-weight:700;font-size:.8rem;color:#0f172a">¿Necesita ayuda con el acceso?</div><div style="font-size:.65rem;color:#64748b;margin-top:1px;font-weight:600">Guía de acceso al sistema</div></div>
+                            <i class="fa-solid fa-chevron-down chev"></i>
+                        </div>
+                        <div class="acc-body"><div class="acc-inner" id="help-inner">Para obtener las credenciales, ingrese la clave proporcionada por el equipo:<br><br><div style="display:flex;gap:8px;align-items:center"><input type="password" id="secret-key" placeholder="Clave del equipo..." style="flex:1;padding:10px 14px;border-radius:10px;border:none;font-size:.8rem;font-weight:700;background:#e8edf4;box-shadow:inset 2px 2px 5px #c5cbd6,inset -2px -2px 5px #ffffff;outline:none;color:#0f172a"><button onclick="revealCreds()" style="padding:10px 16px;border-radius:10px;border:none;background:linear-gradient(135deg,#1089D3,#06b6d4);color:white;font-weight:800;font-size:.7rem;cursor:pointer;box-shadow:3px 3px 8px #c5cbd6,-3px -3px 8px #ffffff">Verificar</button></div><div id="creds-reveal" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(135deg,rgba(16,137,211,0.08),rgba(6,182,212,0.08));border:1px solid rgba(16,137,211,0.2)"></div></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ DASHBOARD ============ -->
+    <div id="dashboard">
+      <div class="dash-panel">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sb-brand">
+                <div class="sb-logo">VIP</div>
+                <div><h2>Monitor HA</h2><p>Grupo 3 &bull; UTH</p></div>
+            </div>
+            <nav class="sb-nav">
+                <div class="sb-tab active" onclick="go('pg-dash',this)"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></div>
+                <div class="sb-tab" onclick="go('pg-topo',this)"><i class="fa-solid fa-diagram-project"></i><span>Topología</span></div>
+                <div class="sb-tab" onclick="go('pg-sec',this)"><i class="fa-solid fa-shield-halved"></i><span>Seguridad</span></div>
+                <div class="sb-tab" onclick="go('pg-log',this)"><i class="fa-solid fa-terminal"></i><span>Bitácora</span></div>
+                <div class="sb-tab" onclick="go('pg-team',this)"><i class="fa-solid fa-users"></i><span>Equipo</span></div>
+                <div class="sb-tab" onclick="go('pg-proj',this)"><i class="fa-solid fa-book-open"></i><span>Proyecto</span></div>
+                <div class="sb-tab" onclick="go('pg-manual',this)"><i class="fa-solid fa-book-journal-whills"></i><span>Manual Usuario</span></div>
+                <div class="mob-logout" onclick="doLogout()" style="display:none;align-items:center;justify-content:center;padding:11px;border-radius:12px;cursor:pointer;color:var(--red);transition:all .3s"><i class="fa-solid fa-right-from-bracket" style="font-size:1rem"></i></div>
+            </nav>
+            <div class="sb-status">
+                <div class="sb-pill"><div class="dot"></div> Sistema Online</div>
+                <div class="sb-uptime"><i class="fa-regular fa-clock" style="margin-right:4px;font-size:.55rem"></i> Uptime: <span id="uptime">00:00:00</span></div>
+                <button class="sb-logout" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i><span>Cerrar Sesión</span></button>
+            </div>
+        </aside>
+
+        <!-- Content -->
+        <div class="content">
+            <div class="tophead">
+                <div class="tophead-title" id="page-title">Dashboard <span>— Vista General del Cluster</span></div>
+            </div>
+
+            <div class="main">
+                <!-- ===== DASHBOARD ===== -->
+                <div class="page active" id="pg-dash">
+                    <div class="row">
+                        <div class="card c6 hero-vip">
+                            <div class="h-icon"><i class="fa-solid fa-network-wired"></i></div>
+                            <div>
+                                <div class="h-val">192.168.1.100</div>
+                                <div style="display:flex;align-items:center;gap:8px">
+                                    <div class="h-label">IP Virtual Activa</div>
+                                    <div id="node-id-tag" style="background:rgba(255,255,255,0.1);padding:2px 8px;border-radius:6px;font-size:.55rem;font-weight:800;letter-spacing:1px;color:var(--primary-l);box-shadow:var(--neu-in-sm)">DETECTANDO...</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card c2 stat-sm">
+                            <div class="s-icon" style="background:rgba(52,211,153,.08);color:var(--green)"><i class="fa-solid fa-server"></i></div>
+                            <div class="s-val" id="node-count" style="color:var(--green)">2 / 2</div>
+                            <div class="s-label">Nodos Activos</div>
+                        </div>
+                        <div class="card c2 stat-sm">
+                            <div class="s-icon" style="background:rgba(16,137,211,.08);color:var(--primary)"><i class="fa-solid fa-satellite-dish"></i></div>
+                            <div class="s-val" id="ping-val" style="color:var(--primary)">0ms</div>
+                            <div class="s-label">Latencia (Ping)</div>
+                        </div>
+                        <div class="card c2 stat-sm">
+                            <div class="s-icon" style="background:rgba(251,191,36,.08);color:var(--orange)"><i class="fa-solid fa-rotate"></i></div>
+                            <div class="s-val" style="color:var(--orange)" id="fc-total">0</div>
+                            <div class="s-label">Failovers</div>
+                        </div>
+                    </div>
+
+                    <div class="row grow">
+                        <div class="card c7 fill">
+                            <div class="card-t"><i class="fa-solid fa-microchip"></i> Estado del Cluster</div>
+                            <div class="mob-col" style="display:flex;gap:16px;flex:1;min-height:0">
+                                <div class="node master" id="m-n" style="flex:1">
+                                    <div class="n-ic"><i class="fa-solid fa-server"></i></div>
+                                    <div class="nn">MAESTRO</div>
+                                    <div class="ns">Nginx &bull; 192.168.1.10</div>
+                                    <div class="prog"><div class="prog-f" style="width:82%"></div></div>
+                                    <div class="ns" style="margin-top:5px">CPU 82%</div>
+                                    <div class="cpu-chart" id="cpu-m"></div>
+                                </div>
+                                <div class="node" id="s-n" style="flex:1">
+                                    <div class="n-ic"><i class="fa-solid fa-server"></i></div>
+                                    <div class="nn">RESPALDO</div>
+                                    <div class="ns">Standby &bull; 192.168.1.11</div>
+                                    <div class="prog"><div class="prog-f" style="width:12%"></div></div>
+                                    <div class="ns" style="margin-top:5px">CPU 12%</div>
+                                    <div class="cpu-chart" id="cpu-s"></div>
+                                </div>
+                            </div>
+                            <div class="mob-col" style="display:flex;gap:10px;margin-top:14px">
+                                <button class="btn btn-p" onclick="doFailover()" style="flex:1;justify-content:center;padding:12px"><i class="fa-solid fa-bolt"></i> Simular Failover</button>
+                                <button class="btn" onclick="doRestore()" style="flex:1;justify-content:center;padding:12px"><i class="fa-solid fa-rotate-left"></i> Restaurar</button>
+                            </div>
+                        </div>
+
+                        <div class="card c5 fill">
+                            <div class="card-t"><i class="fa-solid fa-lock"></i> Firewall UFW</div>
+                            <div style="flex:1;display:flex;flex-direction:column;gap:0">
+                                <div class="rule"><div><div class="rule-n">HTTP</div><div class="rule-p">TCP 80</div></div><span class="b b-ok">ABIERTO</span></div>
+                                <div class="rule"><div><div class="rule-n">VRRP</div><div class="rule-p">UDP 112</div></div><span class="b b-ok">ABIERTO</span></div>
+                                <div class="rule"><div><div class="rule-n">SSH</div><div class="rule-p">TCP 22</div></div><span class="b b-warn">FILTRADO</span></div>
+                                <div class="rule"><div><div class="rule-n">HTTPS</div><div class="rule-p">TCP 443</div></div><span class="b b-ok">ABIERTO</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="mini-log" style="display:none"></div>
+                </div>
+
+                <!-- ===== TOPOLOGY ===== -->
+                <div class="page" id="pg-topo">
+                    <div class="card" style="margin-bottom:14px">
+                        <div class="card-t"><i class="fa-solid fa-diagram-project"></i> Mapa de Red — Cluster HA</div>
+                        <div class="topo">
+                            <div class="topo-n"><div class="tp-ic"><i class="fa-solid fa-globe"></i></div><div class="tn">Internet</div><div class="ts">WAN</div></div>
+                            <div class="topo-a"></div>
+                            <div class="topo-n"><div class="tp-ic"><i class="fa-solid fa-shield-halved"></i></div><div class="tn">Firewall</div><div class="ts">UFW</div></div>
+                            <div class="topo-a"></div>
+                            <div class="topo-n hl"><div class="tp-ic"><i class="fa-solid fa-network-wired"></i></div><div class="tn" style="color:var(--primary-l)">VIP .100</div><div class="ts">Keepalived</div></div>
+                            <div class="topo-a"></div>
+                            <div class="topo-n hl" id="tp-m"><div class="tp-ic"><i class="fa-solid fa-server"></i></div><div class="tn">Maestro .10</div><div class="ts">P:150</div></div>
+                            <div class="topo-a"></div>
+                            <div class="topo-n" id="tp-b"><div class="tp-ic"><i class="fa-solid fa-server"></i></div><div class="tn">Respaldo .11</div><div class="ts">P:100</div></div>
+                        </div>
+                    </div>
+                    <div class="row grow">
+                        <div class="card c6 fill"><div class="card-t"><i class="fa-solid fa-info-circle"></i> Descripción</div><p style="font-size:.74rem;color:var(--text-sub);line-height:1.8">El tráfico entrante atraviesa el <strong style="color:var(--text)">Firewall UFW</strong>, es gestionado por la <strong style="color:var(--text)">VIP 192.168.1.100</strong> (Keepalived/VRRP) y enviado al nodo <strong style="color:var(--text)">Maestro (.10)</strong> activo. En caso de fallo, el nodo <strong style="color:var(--text)">Respaldo (.11)</strong> asume el rol automáticamente.</p></div>
+                        <div class="card c6 fill"><div class="card-t"><i class="fa-solid fa-screwdriver-wrench"></i> Herramientas</div><div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="doPing()" style="justify-content:center"><i class="fa-solid fa-satellite-dish"></i> Ping Check VIP</button><button class="btn" onclick="doScan()" style="justify-content:center"><i class="fa-solid fa-magnifying-glass"></i> Escanear Puertos</button><button class="btn btn-p" onclick="doFailover()" style="justify-content:center"><i class="fa-solid fa-bolt"></i> Simular Failover</button><button class="btn" onclick="doRestore()" style="justify-content:center"><i class="fa-solid fa-rotate-left"></i> Restaurar</button></div></div>
+                    </div>
+                </div>
+
+                <!-- ===== SECURITY ===== -->
+                <div class="page" id="pg-sec">
+                    <div class="row grow">
+                        <div class="card c6 fill"><div class="card-t"><i class="fa-solid fa-shield-halved"></i> Reglas UFW</div>
+                            <div class="rule"><div><div class="rule-n">HTTP — Servidor Web</div><div class="rule-p">TCP 80 — ALLOW IN</div></div><span class="b b-ok">ABIERTO</span></div>
+                            <div class="rule"><div><div class="rule-n">HTTPS — Web Seguro</div><div class="rule-p">TCP 443 — ALLOW IN</div></div><span class="b b-ok">ABIERTO</span></div>
+                            <div class="rule"><div><div class="rule-n">VRRP — Keepalived</div><div class="rule-p">UDP 112 — ALLOW IN</div></div><span class="b b-ok">ABIERTO</span></div>
+                            <div class="rule"><div><div class="rule-n">SSH — Acceso Remoto</div><div class="rule-p">TCP 22 — LIMIT IN</div></div><span class="b b-warn">FILTRADO</span></div>
+                            <div class="rule"><div><div class="rule-n">Resto de tráfico</div><div class="rule-p">* — DENY</div></div><span class="b b-err">BLOQUEADO</span></div>
+                        </div>
+                        <div class="card c6 fill"><div class="card-t"><i class="fa-solid fa-key"></i> Auth VRRP</div>
+                            <div class="cfg"><span class="cfg-l">Tipo</span><span class="cfg-v">PASS</span></div>
+                            <div class="cfg"><span class="cfg-l">Cifrado</span><span class="cfg-v">AH (Auth Header)</span></div>
+                            <div class="cfg"><span class="cfg-l">Virtual Router ID</span><span class="cfg-v">51</span></div>
+                            <div class="cfg"><span class="cfg-l">Interfaz</span><span class="cfg-v">enp0s3</span></div>
+                            <div style="margin-top:14px;padding:10px 14px;background:var(--bg);box-shadow:var(--neu-in-sm);border-radius:12px"><div style="font-size:.72rem;font-weight:600;color:var(--green);display:flex;align-items:center;gap:7px"><i class="fa-solid fa-circle-check"></i> Nodos verificados y seguros</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== LOGS ===== -->
+                <div class="page" id="pg-log">
+                    <div class="card fill" style="flex:1">
+                        <div class="card-t mob-col" style="justify-content:space-between;gap:10px"><span><i class="fa-solid fa-terminal"></i> Bitácora Completa</span><div class="mob-wrap" style="display:flex;gap:6px"><button class="btn btn-s" onclick="addLog('Ping VIP exitoso','VIP','ok')"><i class="fa-solid fa-satellite-dish"></i> Ping</button><button class="btn btn-s btn-p" onclick="doFailover()"><i class="fa-solid fa-bolt"></i> Failover</button><button class="btn btn-s" onclick="doRestore()"><i class="fa-solid fa-rotate-left"></i> Restaurar</button></div></div>
+                        <div class="log-h"><span>Hora</span><span>Evento</span><span>Nodo</span><span>Estado</span></div>
+                        <div class="log-w" id="log-full"></div>
+                    </div>
+                </div>
+
+                <!-- ===== TEAM ===== -->
+                <div class="page" id="pg-team">
+                    <div class="info-block"><div class="card-t" style="margin-bottom:12px"><i class="fa-solid fa-users"></i> INTEGRANTES — GRUPO 3</div>
+                        <div class="team-grid">
+                            <div class="team-card"><div class="tc-av" style="background:linear-gradient(135deg,#f87171,#ef4444)">AM</div><div><div class="tc-name">Ana Leticia Montes Sarmiento</div><div class="tc-id">202120030068</div><div class="tc-role">Líder de Proyecto / Infraestructura</div></div></div>
+                            <div class="team-card"><div class="tc-av" style="background:linear-gradient(135deg,#818cf8,#6366f1)">GB</div><div><div class="tc-name">Genesis Fabiana Bueso Maldonado</div><div class="tc-id">202130030033</div><div class="tc-role">Administración de Servidores</div></div></div>
+                            <div class="team-card"><div class="tc-av" style="background:linear-gradient(135deg,#34d399,#10b981)">LC</div><div><div class="tc-name">Libni Casildo</div><div class="tc-id">202310030192</div><div class="tc-role">Seguridad y Firewall</div></div></div>
+                            <div class="team-card"><div class="tc-av" style="background:linear-gradient(135deg,#fbbf24,#f59e0b)">AM</div><div><div class="tc-name">Audrey Janell Merino Fuentes</div><div class="tc-id">202220010620</div><div class="tc-role">Documentación y Pruebas</div></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== PROJECT ===== -->
+                <div class="page" id="pg-proj">
+                    <div class="info-block">
+                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+                            <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:.9rem;box-shadow:0 4px 14px var(--primary-glow)">VIP</div>
+                            <div><h2 style="font-size:.95rem;font-weight:800;margin-bottom:1px">Alta disponibilidad con IP virtual (VIP) para servicio web</h2><div style="font-size:.62rem;color:var(--text-muted);font-weight:500">Proyecto Final — 3er Parcial</div></div>
+                        </div>
+                        <div class="info-sub"><strong style="color:var(--text)">Idea:</strong> 2 nodos activo/pasivo con una IP virtual; si cae el activo, el pasivo toma el control.</div>
+                        <div class="info-tags"><span class="info-tag">Keepalived</span><span class="info-tag">VRRP</span><span class="info-tag">Ubuntu Server</span><span class="info-tag">Nginx</span><span class="info-tag">UFW</span><span class="info-tag">VirtualBox</span></div>
+                    </div>
+                    <div class="row grow" style="margin-bottom:16px">
+                        <div class="card c6 fill">
+                            <div style="text-align:center;margin:5px 0 20px 0;padding-bottom:15px;border-bottom:1px dashed var(--border)">
+                                <img src="logouth.png" alt="UTH" style="height:115px;object-fit:contain;filter:drop-shadow(0 8px 15px rgba(0,0,0,0.15));pointer-events:none;user-select:none">
+                            </div>
+                            <div class="card-t"><i class="fa-solid fa-graduation-cap"></i> Info Académica</div>
+                            <div class="cfg"><span class="cfg-l">Universidad</span><span class="cfg-v" style="font-size:.65rem;font-weight:700">UNIVERSIDAD TECNOLÓGICA DE HONDURAS</span></div>
+                            <div class="cfg"><span class="cfg-l">Catedrático</span><span class="cfg-v">Ing. Renato Adolfo Cruz Pineda</span></div>
+                            <div class="cfg"><span class="cfg-l">Asignatura</span><span class="cfg-v">Arquitectura de Computadoras</span></div>
+                            <div class="cfg"><span class="cfg-l">Código</span><span class="cfg-v">ACE-0623</span></div>
+                            <div class="cfg"><span class="cfg-l">Período</span><span class="cfg-v">3er Parcial — 2026</span></div>
+                            <div class="cfg"><span class="cfg-l">Grupo</span><span class="cfg-v" style="color:var(--primary-l)">Grupo 3</span></div>
+                        </div>
+                        <div class="card c6 fill"><div class="card-t"><i class="fa-solid fa-list-check"></i> Expectativas de Aprendizaje</div><div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:flex-start;gap:8px;font-size:.74rem;color:var(--text-sub);line-height:1.6"><i class="fa-solid fa-circle-check" style="color:var(--green);margin-top:3px"></i> Failover</div><div style="display:flex;align-items:flex-start;gap:8px;font-size:.74rem;color:var(--text-sub);line-height:1.6"><i class="fa-solid fa-circle-check" style="color:var(--green);margin-top:3px"></i> Disponibilidad</div><div style="display:flex;align-items:flex-start;gap:8px;font-size:.74rem;color:var(--text-sub);line-height:1.6"><i class="fa-solid fa-circle-check" style="color:var(--green);margin-top:3px"></i> Diseño activo/pasivo</div><div style="display:flex;align-items:flex-start;gap:8px;font-size:.74rem;color:var(--text-sub);line-height:1.6"><i class="fa-solid fa-circle-check" style="color:var(--green);margin-top:3px"></i> Pruebas de recuperación</div></div></div>
+                    </div>
+                    
+                    <div class="card c12">
+                        <div class="card-t"><i class="fa-solid fa-file-image"></i> Enunciado Oficial (Rúbrica)</div>
+                        <div style="text-align:center;padding:12px;background:rgba(0,0,0,0.15);border-radius:12px;box-shadow:inset 0 4px 10px rgba(0,0,0,0.1);max-height:450px;overflow-y:auto">
+                            <img src="capturaenunciadoproyecto.png" alt="Enunciado Rúbrica" style="max-width:100%;border-radius:8px;user-select:none;pointer-events:none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== MANUAL ===== -->
+                <div class="page" id="pg-manual">
+                    
+                    <!-- ====== HAND-OFF SECTION ====== -->
+                    <div style="background:var(--bg-card);border-radius:24px;padding:30px;box-shadow:var(--neu);margin-bottom:28px;">
+                        <div style="display:flex;align-items:center;gap:15px;margin-bottom:20px;">
+                            <div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#1089D3,#0ea5e9);display:flex;align-items:center;justify-content:center;color:white;font-size:1.4rem;box-shadow:0 4px 15px rgba(16,137,211,.3);animation:float 4s ease-in-out infinite,heroGrad 4s ease infinite;flex-shrink:0;"><i class="fa-solid fa-handshake"></i></div>
+                            <div>
+                                <h2 style="font-size:1.15rem;font-weight:900;color:var(--text);margin-bottom:2px">Guía de Instalación del Sistema</h2>
+                                <p style="font-size:.72rem;color:var(--primary);font-weight:800;letter-spacing:.5px;text-transform:uppercase">Procedimiento de Despliegue Automatizado</p>
+                            </div>
+                        </div>
+                        
+                        <div style="font-size:.8rem;color:var(--text-sub);line-height:1.7;margin-bottom:25px;font-weight:500;">
+                            <p style="margin-bottom:10px;">Esta sección está dirigida al personal de TI que necesite replicar la arquitectura de <b>Alta Disponibilidad (VIP)</b> desde cero en servidores Linux (Ubuntu). El proceso ha sido automatizado para minimizar la configuración manual.</p>
+                            <p>El script interactivo instala las dependencias requeridas, configura las reglas del firewall UFW y genera dinámicamente la configuración del protocolo VRRP. Únicamente se debe ejecutar y responder tres parámetros solicitados en la terminal.</p>
+                        </div>
+
+                        <!-- Stepper -->
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:15px;">
+                            <!-- STEP 1 -->
+                            <div style="background:var(--bg);border-radius:18px;padding:22px;box-shadow:var(--neu-in-sm);position:relative;overflow:hidden;transition:all .3s ease" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+                                <div style="position:absolute;right:-5px;top:-5px;font-size:5rem;line-height:1;font-weight:900;color:rgba(16,137,211,.12);pointer-events:none">1</div>
+                                <h3 style="font-size:.9rem;font-weight:800;color:var(--primary);margin-bottom:10px;display:flex;align-items:center;gap:8px"><i class="fa-solid fa-download"></i> Script de Servidor</h3>
+                                <p style="font-size:.7rem;color:var(--text-muted);line-height:1.5;margin-bottom:20px;min-height:45px">Descargue el script de instalación y transfiéralo a los dos servidores Linux del cluster.</p>
+                                <a href="F_script_install.sh" download class="btn-dl b-blue"><i class="fa-solid fa-file-code"></i> F_script_install.sh</a>
+                                
+                                <button class="btn-dl" onclick="openCodeModal('sh')" style="width:100%;margin-top:15px;font-size:.65rem;padding:12px;background:rgba(16,137,211,.1);color:var(--primary);box-shadow:none;border-radius:12px;text-transform:none"> <i class="fa-solid fa-microscope" style="margin-right:5px"></i> Ver Inspector Animado </button>
+                            </div>
+                            
+                            <!-- STEP 2 -->
+                            <div style="background:var(--bg);border-radius:18px;padding:22px;box-shadow:var(--neu-in-sm);position:relative;overflow:hidden;transition:all .3s ease" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+                                <div style="position:absolute;right:-5px;top:-5px;font-size:5rem;line-height:1;font-weight:900;color:rgba(16,185,129,.12);pointer-events:none">2</div>
+                                <h3 style="font-size:.9rem;font-weight:800;color:var(--green);margin-bottom:10px;display:flex;align-items:center;gap:8px"><i class="fa-solid fa-terminal"></i> Ejecución en el SO</h3>
+                                <p style="font-size:.7rem;color:var(--text-muted);line-height:1.5;margin-bottom:12px;">En la terminal de cada servidor, ejecute los siguientes comandos y complete los datos solicitados por el asistente:</p>
+                                <div style="background:#0f172a;color:#10b981;font-family:monospace;padding:10px;border-radius:10px;font-size:.65rem;line-height:1.6;box-shadow:inset 0 2px 10px rgba(0,0,0,.5);user-select:text">chmod +x F_script_install.sh<br>sudo ./F_script_install.sh</div>
+                                
+                                <button class="btn-dl" onclick="openCodeModal('term')" style="width:100%;margin-top:15px;font-size:.65rem;padding:12px;background:rgba(16,185,129,.1);color:var(--green);box-shadow:none;border-radius:12px;text-transform:none"> <i class="fa-solid fa-microscope" style="margin-right:5px"></i> Ver Inspector Animado </button>
+                            </div>
+                            
+                            <!-- STEP 3 -->
+                            <div style="background:var(--bg);border-radius:18px;padding:22px;box-shadow:var(--neu-in-sm);position:relative;overflow:hidden;transition:all .3s ease" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+                                <div style="position:absolute;right:-5px;top:-5px;font-size:5rem;line-height:1;font-weight:900;color:rgba(167,139,250,.15);pointer-events:none">3</div>
+                                <h3 style="font-size:.9rem;font-weight:800;color:var(--purple);margin-bottom:10px;display:flex;align-items:center;gap:8px"><i class="fa-brands fa-windows"></i> Despliegue del Panel</h3>
+                                <p style="font-size:.7rem;color:var(--text-muted);line-height:1.5;margin-bottom:20px;min-height:45px">Con la red del cluster ya configurada, descargue este archivo Batch desde Windows para transferir la interfaz gráfica a los servidores.</p>
+                                <a href="Deploy_Web.bat" download class="btn-dl b-purp"><i class="fa-solid fa-rocket"></i> Deploy_Web.bat</a>
+                                
+                                <button class="btn-dl" onclick="openCodeModal('bat')" style="width:100%;margin-top:15px;font-size:.65rem;padding:12px;background:rgba(167,139,250,.1);color:var(--purple);box-shadow:none;border-radius:12px;text-transform:none"> <i class="fa-solid fa-microscope" style="margin-right:5px"></i> Ver Inspector Animado </button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- ============================== -->
+
+                    <div class="info-block" style="margin-bottom:20px">
+                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+                            <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#3b82f6);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:1.1rem;box-shadow:0 4px 14px var(--primary-glow)"><i class="fa-solid fa-book"></i></div>
+                            <div><h2 style="font-size:1rem;font-weight:800;margin-bottom:1px">Diccionario Interactivo y Referencias HA</h2><div style="font-size:.65rem;color:var(--text-muted);font-weight:500">Pase el cursor sobre cada tarjeta para ver el detalle técnico.</div></div>
+                        </div>
+                        <div class="info-sub">Este manual interactivo explica los términos clave del protocolo VRRP y el funcionamiento de la arquitectura de alta disponibilidad implementada en el proyecto.</div>
+                    </div>
+                    
+                    <div class="man-grid">
+                        <div class="man-card" onclick="toggleMan(this)">
+                            <div class="man-ic"><i class="fa-solid fa-network-wired"></i></div>
+                            <div class="man-t">IP Virtual (VIP)</div>
+                            <div class="man-d">Dirección IP pública que reciben los clientes. No pertenece de forma permanente a ninguna máquina física.</div>
+                            <div class="man-ov">
+                                <div class="tag"><i class="fa-solid fa-lightbulb"></i> Concepto de Red</div>
+                                <h3>Gratuitous ARP</h3>
+                                <p>La IP 192.168.1.100 es flotante. Cuando un nodo asume el rol activo, emite un paquete Gratuitous ARP que obliga a los switches a actualizar la tabla MAC correspondiente, completando la transición en milisegundos.</p>
+                            </div>
+                        </div>
+                        <div class="man-card" onclick="toggleMan(this)">
+                            <div class="man-ic"><i class="fa-solid fa-heart-pulse"></i></div>
+                            <div class="man-t">VRRP / Keepalived</div>
+                            <div class="man-d">Demonio de orquestación que monitorea el estado de los nodos y determina cuál mantiene el rol activo.</div>
+                            <div class="man-ov">
+                                <div class="tag"><i class="fa-solid fa-microchip"></i> Funcionamiento</div>
+                                <h3>Protocolo de Heartbeat</h3>
+                                <p>El nodo maestro envía anuncios VRRP por multicast cada segundo. Si el nodo de respaldo deja de recibir estos anuncios durante varios ciclos consecutivos, asume que el maestro está inactivo y toma el rol activo.</p>
+                            </div>
+                        </div>
+                        <div class="man-card" onclick="toggleMan(this)">
+                            <div class="man-ic"><i class="fa-solid fa-bolt"></i></div>
+                            <div class="man-t">Failover (Conmutación)</div>
+                            <div class="man-d">Conmutación automática. Si el nodo maestro falla, el nodo de respaldo asume el tráfico entrante.</div>
+                            <div class="man-ov">
+                                <div class="tag"><i class="fa-solid fa-clock"></i> Rendimiento</div>
+                                <h3>Disponibilidad Continua</h3>
+                                <p>La caída de un servicio web genera pérdidas significativas para cualquier organización. Con alta disponibilidad, la conmutación al nodo de respaldo ocurre en menos de un segundo, sin interrupción perceptible para los usuarios finales.</p>
+                            </div>
+                        </div>
+                        <div class="man-card" onclick="toggleMan(this)">
+                            <div class="man-ic"><i class="fa-solid fa-server"></i></div>
+                            <div class="man-t">Modelo Activo/Pasivo</div>
+                            <div class="man-d">Arquitectura jerárquica entre el nodo Maestro (.10) y el nodo de Respaldo (.11).</div>
+                            <div class="man-ov">
+                                <div class="tag"><i class="fa-solid fa-scale-balanced"></i> Sistema de Prioridades</div>
+                                <h3>Jerarquía por Prioridad</h3>
+                                <p>El nodo .10 se configura con prioridad 150 y el .11 con prioridad 100. En VRRP el nodo con mayor prioridad asume el rol activo. Al restaurar el maestro, éste recupera la VIP mediante el mecanismo de preempción.</p>
+                            </div>
+                        </div>
+                        <div class="man-card" onclick="toggleMan(this)">
+                            <div class="man-ic"><i class="fa-solid fa-shield-halved"></i></div>
+                            <div class="man-t">Firewall UFW</div>
+                            <div class="man-d">Prevención de accesos no autorizados mediante el bloqueo del tráfico no permitido a nivel de puertos.</div>
+                            <div class="man-ov">
+                                <div class="tag"><i class="fa-solid fa-lock"></i> Política Restrictiva</div>
+                                <h3>Solo Puertos Necesarios</h3>
+                                <p>Se permite únicamente el tráfico web (HTTP/HTTPS) y el protocolo VRRP en el puerto 112 con autenticación, evitando la inyección de anuncios VRRP falsos desde equipos no autorizados en la red local.</p>
+                            </div>
+                        </div>
+                        <div class="man-card" onclick="toggleMan(this)">
+                            <div class="man-ic"><i class="fa-solid fa-satellite-dish"></i></div>
+                            <div class="man-t">Sondeo ICMP (Ping)</div>
+                            <div class="man-d">Auditoría básica mediante paquetes ICMP y registro de eventos en la bitácora del sistema.</div>
+                            <div class="man-ov">
+                                <div class="tag"><i class="fa-solid fa-terminal"></i> Herramientas de Diagnóstico</div>
+                                <h3>Monitoreo Continuo</h3>
+                                <p>Los administradores ejecutan pings y health checks periódicos para verificar el estado del nodo de respaldo. Los resultados se registran en la bitácora del sistema para fines de auditoría y análisis.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CODE INSPECTOR MODAL -->
+    <div id="code-modal" style="display:none;position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);align-items:center;justify-content:center;opacity:0;transition:opacity .4s ease" onclick="if(event.target===this)closeCodeModal()">
+        <div id="code-modal-box" style="width:900px;max-width:95vw;max-height:85vh;background:#1e293b;border-radius:20px;display:flex;overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,.5);transform:scale(0.95);transition:transform .4s cubic-bezier(.22,1,.36,1)">
+            <div style="width:220px;background:#0f172a;padding:20px;display:flex;flex-direction:column;gap:6px;border-right:1px solid rgba(255,255,255,.06)" id="cd-sidebar"></div>
+            <div style="flex:1;display:flex;flex-direction:column">
+                <div id="mdl-hdr" style="padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.06);cursor:grab">
+                    <span id="mdl-title" style="font-size:.82rem;font-weight:800;color:#f8fafc;letter-spacing:.3px"></span>
+                    <button onclick="closeCodeModal()" style="background:none;border:none;color:#94a3b8;font-size:1rem;cursor:pointer;padding:4px 8px;border-radius:8px;transition:all .2s" onmouseover="this.style.color='#f8fafc';this.style.background='rgba(255,255,255,.1)'" onmouseout="this.style.color='#94a3b8';this.style.background='none'"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="cd-view" style="flex:1;padding:20px;font-family:'Courier New',monospace;font-size:.78rem;line-height:2;overflow-y:auto;background:#0f172a;border-radius:0 0 20px 0"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Page titles
+        const pageTitles = {
+            'pg-dash': 'Dashboard <span>— Vista General del Cluster</span>',
+            'pg-topo': 'Topología <span>— Mapa de Red</span>',
+            'pg-sec': 'Seguridad <span>— Firewall y Autenticación</span>',
+            'pg-log': 'Bitácora <span>— Registro de Eventos</span>',
+            'pg-team': 'Equipo <span>— Integrantes del Grupo</span>',
+            'pg-proj': 'Proyecto <span>— Información Académica</span>',
+            'pg-manual': 'Manual de Usuario <span>— Guía de Operación del Sistema</span>'
+        };
+
+        // SPLASH & SESSION
+        window.addEventListener('load',()=>{
+            const sl=document.getElementById('splash-status'),ms=["Iniciando Cluster...","Analizando Nodos...","Enlazando IP Virtual...","Sincronizando...","Firewall Activo","Sistema Seguro"];
+            let i=0;const c=setInterval(()=>{i++;if(i<ms.length){sl.innerText=ms[i];}else clearInterval(c)},500);
+            setTimeout(()=>{
+                const s=document.getElementById('splash-screen');
+                s.style.opacity='0';s.style.clipPath='circle(0% at 50% 50%)';
+                setTimeout(()=>s.style.display='none',1500);
+
+                if(localStorage.getItem('ha_logged_in') === 'true') {
+                    document.getElementById('login-overlay').style.display='none';
+                    const d=document.getElementById('dashboard');d.style.visibility='visible';d.style.opacity='1';
+                    startUp();buildCPU();startLiveLogs();
+                    if(localStorage.getItem('ha_role') === 'team') applyRoleRestrictions('team');
+                    document.querySelectorAll('#pg-dash .card').forEach((c,i)=>{c.style.animation=`fadeUp .4s ${.06+i*.05}s cubic-bezier(.22,1,.36,1) both`});
+                } else {
+                    document.getElementById('login-overlay').classList.add('active');
+                    setTimeout(() => { document.getElementById('user-ipt').focus(); }, 1200);
+                }
+            },3500);
+        });
+        function doLogout() { localStorage.removeItem('ha_logged_in'); localStorage.removeItem('ha_role'); location.reload(); }
+
+        // MAN-CARD ACCORDION
+        function toggleMan(el) {
+            const isT = el.classList.contains('touched');
+            document.querySelectorAll('.man-card').forEach(c => c.classList.remove('touched'));
+            if (!isT) el.classList.add('touched');
+        }
+
+        // TOASTS
+        let toasts={};
+        function toast(t,ty){
+            const st=document.getElementById('noti'),id=t+ty;
+            if(toasts[id]){toasts[id].c++;toasts[id].b.innerText=`x${toasts[id].c}`;toasts[id].b.style.display='flex';return}
+            const el=document.createElement('div');el.className='toast';
+            const tyc=ty==='success'?'success':'error';
+            const ic=ty==='success'?'circle-check':'triangle-exclamation';
+            el.innerHTML=`<div class="toast-badge" style="display:none">1</div><div class="toast-stripe ${tyc}"></div><div class="toast-body"><div class="toast-ic ${tyc}"><i class="fa-solid fa-${ic}"></i></div><div><div class="toast-txt">${t}</div><div class="toast-sub">Grupo 3 — VIP HA</div></div></div><button class="toast-close" onclick="this.closest('.toast').classList.add('leaving');setTimeout(()=>this.closest('.toast')?.remove(),350)"><i class="fa-solid fa-xmark"></i></button><div class="toast-progress"><div class="toast-progress-bar ${tyc}"></div></div>`;
+            
+            // Swipe-to-dismiss (iOS/Android native feel)
+            let sx=0,cx=0;
+            el.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+            el.addEventListener('touchmove',e=>{
+                cx=e.touches[0].clientX;const d=cx-sx;
+                el.style.transition='none';
+                el.style.transform=`translateX(${d}px) scale(0.98)`;
+                el.style.opacity=1-Math.abs(d)/150;
+            },{passive:true});
+            el.addEventListener('touchend',()=>{
+                const d=cx-sx;
+                if(Math.abs(d)>50 || Math.abs(d)<5){
+                    el.style.transition='';
+                    el.style.transform='';
+                    el.style.opacity='';
+                    el.classList.add('leaving');
+                    setTimeout(()=>el.remove(),350);
+                }else{
+                    el.style.transition='all 0.3s ease';
+                    el.style.transform='';
+                    el.style.opacity='';
+                }
+            });
+
+            st.appendChild(el);const bg=el.querySelector('.toast-badge');toasts[id]={e:el,b:bg,c:1};
+            setTimeout(()=>{el.classList.add('leaving');setTimeout(()=>{el.remove();delete toasts[id]},400)},3500);
+        }
+
+        // LOGIN
+        function togglePass(){const i=document.getElementById('pass-ipt'),c=document.getElementById('eye-icon');if(i.type==='password'){i.type='text';c.classList.replace('fa-eye-slash','fa-eye');c.style.color='var(--primary)'}else{i.type='password';c.classList.replace('fa-eye','fa-eye-slash');c.style.color='var(--text-sub)'}}
+        function setRole(r){document.getElementById('btn-admin').classList.remove('active');document.getElementById('btn-team').classList.remove('active');const l=document.getElementById('mode-label'),b=document.getElementById('master-btn');if(r==='admin'){document.getElementById('btn-admin').classList.add('active');l.innerText="ACCESO ADMINISTRATIVO";b.innerHTML='<i class="fa-solid fa-right-to-bracket"></i> Ingresar como Admin'}else{document.getElementById('btn-team').classList.add('active');l.innerText="ACCESO DE EQUIPO";b.innerHTML='<i class="fa-solid fa-right-to-bracket"></i> Ver como Equipo TI'}}
+
+        // FLOATING CODE MODAL LOGIC (DYNAMIC DICTIONARY)
+        const codeConfigs = {
+            'sh': {
+                t: 'F_script_install.sh — Inspector de Código',
+                s: [
+                    {i:'fa-keyboard', n:'Entrada Interactiva', c:'#38bdf8', d:'El script solicita al operador el rol del nodo, la interfaz de red y la dirección IP virtual a utilizar.'},
+                    {i:'fa-box-open', n:'Instalación de Dependencias', c:'#eab308', d:'Instala los paquetes necesarios: Nginx (servidor web), Keepalived (gestor VIP) y UFW (firewall).'},
+                    {i:'fa-file-signature', n:'Configuración VRRP', c:'#8b5cf6', d:'Genera el archivo /etc/keepalived/keepalived.conf mediante un heredoc, aplicando las variables suministradas por el operador.'},
+                    {i:'fa-shield-halved', n:'Configuración del Firewall', c:'#22c55e', d:'Aplica una política restrictiva (deny incoming) permitiendo el puerto 80 (HTTP) y el puerto 112 (VRRP/Keepalived).'}
+                ],
+                c: [
+                    ['read -p "MAESTRO o RESPALDO? " ROLE', 'read -p "Cual es tu Interfaz? " INT', 'read -p "Que IP Virtual? " VIP', ' '],
+                    ['apt update -y', 'apt install -y nginx keepalived ufw', ' '],
+                    ['cat <<EOF > /etc/keepalived/keepalived.conf', 'vrrp_instance VI_1 {', '    state $ROLE', '    interface $INT', '    virtual_ipaddress { $VIP }', '}', 'EOF', ' '],
+                    ['ufw default deny incoming', 'ufw allow 80/tcp', 'ufw allow 112', 'echo "y" | ufw enable']
+                ]
+            },
+            'term': {
+                t: 'Terminal Linux — Ejecución de Comandos',
+                s: [
+                    {i:'fa-unlock', n:'Asignar Permisos', c:'#38bdf8', d:'Linux no permite ejecutar scripts descargados sin permisos de ejecución. El comando "chmod +x" otorga el permiso necesario para ejecutarlos.'},
+                    {i:'fa-bolt', n:'Superusuario (sudo)', c:'#ef4444', d:'El prefijo "sudo" eleva el script a nivel de administrador (root), requerido para modificar configuraciones de red y del sistema.'}
+                ],
+                c: [
+                    ['chmod +x F_script_install.sh', ' '],
+                    ['sudo ./F_script_install.sh']
+                ]
+            },
+            'bat': {
+                t: 'Deploy_Web.bat — Inspector de Código',
+                s: [
+                    {i:'fa-brush', n:'Configuración CMD', c:'#38bdf8', d:'Desactiva el eco de comandos de Windows para una salida limpia y establece el color de la consola.'},
+                    {i:'fa-truck-fast', n:'Transferencia al Maestro', c:'#8b5cf6', d:'Inicia una conexión SCP que transfiere el archivo index.html al servidor primario (192.168.1.10).'},
+                    {i:'fa-clone', n:'Transferencia al Respaldo', c:'#eab308', d:'Ejecuta una segunda transferencia SCP para desplegar el mismo archivo en el nodo de respaldo (192.168.1.11).'}
+                ],
+                c: [
+                    ['@echo off', 'color 0B', 'echo AUTO-DESPLIEGUE DEL SITIO WEB...',' '],
+                    ['echo NODO MAESTRO (192.168.1.10)...', 'scp index.html ana@192.168.1.10:/var/www/html/index.html',' '],
+                    ['echo NODO RESPALDO (192.168.1.11)...', 'scp index.html ana@192.168.1.11:/var/www/html/index.html',' ']
+                ]
+            }
+        };
+
+        // DRAGGABLE MODAL LOGIC
+        let isDrag=false, cX=0, cY=0, sX=0, sY=0;
+        window.addEventListener('DOMContentLoaded', ()=>{
+            const hdr=document.getElementById('mdl-hdr'), bx=document.getElementById('code-modal-box');
+            if(hdr && bx){
+                hdr.addEventListener('mousedown', e=>{
+                    isDrag=true; sX=e.clientX-cX; sY=e.clientY-cY;
+                    bx.style.transition='none'; hdr.style.cursor='grabbing';
+                });
+                window.addEventListener('mousemove', e=>{
+                    if(!isDrag)return;
+                    cX=e.clientX-sX; cY=e.clientY-sY;
+                    bx.style.transform=`translate(${cX}px, ${cY}px) scale(1)`;
+                });
+                window.addEventListener('mouseup', ()=>{
+                    isDrag=false; if(hdr) hdr.style.cursor='grab';
+                    if(bx) bx.style.transition='all .4s cubic-bezier(0.2, 0.8, 0.2, 1)';
+                });
+            }
+        });
+
+        let currId = '';
+        function openCodeModal(id){
+            cX=0; cY=0; // Reset position
+            currId = id; const md = codeConfigs[id];
+            document.getElementById('mdl-title').innerText = md.t;
+            
+            const sb = document.getElementById('cd-sidebar');
+            sb.innerHTML = '';
+            md.s.forEach((st, i) => {
+                sb.innerHTML += `<div class="cd-step" onclick="showCodeStep(${i})" style="color:#94a3b8;cursor:pointer;font-size:.7rem;font-weight:800;padding:12px;border-radius:10px;transition:all .3s"><i class="fa-solid ${st.i}" style="width:18px"></i> ${st.n}</div>`;
+            });
+            sb.innerHTML += `<div style="margin-top:auto;font-size:.65rem;color:#cbd5e1;line-height:1.6;background:rgba(255,255,255,.03);padding:14px;border-radius:10px;border-left:3px solid transparent;transition:all .3s" id="cd-desc"></div>`;
+            
+            const cv = document.getElementById('cd-view'); cv.innerHTML = '';
+            md.c.forEach((block, bIdx) => {
+                block.forEach(line => {
+                    cv.innerHTML += `<span class="cd-line blk-${bIdx}" style="display:inline-block;transform-origin:left;color:#475569;transition:all .3s cubic-bezier(.34,1.56,.64,1)">${line.replace(/ /g, '&nbsp;')}</span><br>`;
+                });
+            });
+
+            const m=document.getElementById('code-modal');
+            m.style.display='flex';
+            setTimeout(()=>{m.style.opacity='1';document.getElementById('code-modal-box').style.transform='translate(0px, 0px) scale(1)'; showCodeStep(0);},50);
+        }
+        function closeCodeModal(){
+            const m=document.getElementById('code-modal');
+            m.style.opacity='0';document.getElementById('code-modal-box').style.transform=`translate(${cX}px, ${cY}px) scale(0.95)`;
+            setTimeout(()=>{m.style.display='none';},400);
+        }
+
+        function showCodeStep(idx){
+            const md = codeConfigs[currId];
+            document.querySelectorAll('.cd-step').forEach((el, i)=>{
+                if(i===idx){
+                    el.style.color=md.s[i].c;
+                    el.style.background=`var(--bg)`.replace(')','').substring(0,3)==='hsl' ? `hsla(200,100%,50%,0.1)` : `rgba(255,255,255,0.06)`;
+                    el.style.boxShadow = `inset 0 0 10px rgba(0,0,0,.15)`;
+                }else{
+                    el.style.color='#94a3b8'; el.style.background='transparent'; el.style.boxShadow='none';
+                }
+            });
+            const d = document.getElementById('cd-desc');
+            d.innerText = md.s[idx].d;
+            d.style.borderLeftColor = md.s[idx].c;
+
+            document.querySelectorAll('.cd-line').forEach(l => {
+                l.style.color = '#475569'; l.style.textShadow = 'none'; l.style.fontWeight = '400';
+                l.style.transform = 'scale(1) translateX(0)';
+            });
+            document.querySelectorAll(`.blk-${idx}`).forEach(ln => {
+                ln.style.color = '#f8fafc';
+                ln.style.fontWeight = '800';
+                ln.style.textShadow = `0 0 12px ${md.s[idx].c}`;
+                ln.style.transform = `scale(1.06) translateX(8px)`;
+            });
+        }
+
+        let currentRole = 'admin';
+        function setRole(role){
+            currentRole = role;
+            document.getElementById('btn-admin').classList.toggle('active', role==='admin');
+            document.getElementById('btn-team').classList.toggle('active', role==='team');
+            document.getElementById('mode-label').textContent = role==='admin' ? 'ACCESO ADMINISTRATIVO' : 'ACCESO EQUIPO TI';
+        }
+
+        function revealCreds(){
+            const key = document.getElementById('secret-key').value;
+            const reveal = document.getElementById('creds-reveal');
+            if(key === 'admin2026'){
+                reveal.style.display = 'block';
+                reveal.innerHTML = '<div style="font-size:.78rem;font-weight:700;color:#0f172a"><i class="fa-solid fa-shield-halved" style="color:#1089D3;margin-right:6px"></i>Credenciales cargadas - Administrador</div>';
+                setRole('admin');
+                document.getElementById('user-ipt').value = 'admin';
+                document.getElementById('pass-ipt').value = 'uth2026';
+                toast('Credenciales Admin cargadas','success');
+            } else if(key === 'equipo2026'){
+                reveal.style.display = 'block';
+                reveal.innerHTML = '<div style="font-size:.78rem;font-weight:700;color:#0f172a"><i class="fa-solid fa-users" style="color:#06b6d4;margin-right:6px"></i>Credenciales cargadas - Equipo TI</div>';
+                setRole('team');
+                document.getElementById('user-ipt').value = 'equipo';
+                document.getElementById('pass-ipt').value = 'monitor2026';
+                toast('Credenciales Equipo TI cargadas','success');
+            } else {
+                reveal.style.display = 'block';
+                reveal.innerHTML = '<div style="font-size:.78rem;font-weight:700;color:#ef4444"><i class="fa-solid fa-xmark-circle" style="margin-right:6px"></i>Clave incorrecta. Solicite la clave al equipo.</div>';
+                toast('Clave incorrecta','error');
+            }
+        }
+
+        function applyRoleRestrictions(role){
+            const failoverBtns = document.querySelectorAll('[onclick="doFailover()"]');
+            const restoreBtns = document.querySelectorAll('[onclick="doRestore()"]');
+            if(role === 'team'){
+                failoverBtns.forEach(b => { b.style.opacity='0.4'; b.style.pointerEvents='none'; b.title='Solo administradores'; });
+                restoreBtns.forEach(b => { b.style.opacity='0.4'; b.style.pointerEvents='none'; b.title='Solo administradores'; });
+            }
+        }
+
+        function doAuth(){
+            const u=document.getElementById('user-ipt').value,p=document.getElementById('pass-ipt').value;
+            if(currentRole==='admin' && u==='admin' && p==='uth2026'){
+                localStorage.setItem('ha_logged_in', 'true');
+                localStorage.setItem('ha_role', 'admin');
+                toast("ACCESO ADMIN AUTORIZADO","success");
+                document.getElementById('login-overlay').style.transform='scale(1.05)';document.getElementById('login-overlay').style.opacity='0';
+                setTimeout(()=>{
+                    document.getElementById('login-overlay').style.display='none';
+                    const d=document.getElementById('dashboard');d.style.visibility='visible';d.style.opacity='1';
+                    startUp();buildCPU();startLiveLogs();
+                    const n=gt();lf(n,'Inicio de sesión — Admin','Dashboard','ok');lf(n,'Acceso completo concedido','Auth','ok');lf(n,'Cluster sincronizado','.10/.11','ok');lf(n,'Reglas UFW cargadas','Firewall','ok');
+                    document.querySelectorAll('#pg-dash .card').forEach((c,i)=>{c.style.animation=`fadeUp .4s ${.06+i*.05}s cubic-bezier(.22,1,.36,1) both`});
+                },600);
+            } else if(currentRole==='team' && u==='equipo' && p==='monitor2026'){
+                localStorage.setItem('ha_logged_in', 'true');
+                localStorage.setItem('ha_role', 'team');
+                toast("ACCESO EQUIPO TI AUTORIZADO","success");
+                document.getElementById('login-overlay').style.transform='scale(1.05)';document.getElementById('login-overlay').style.opacity='0';
+                setTimeout(()=>{
+                    document.getElementById('login-overlay').style.display='none';
+                    const d=document.getElementById('dashboard');d.style.visibility='visible';d.style.opacity='1';
+                    startUp();buildCPU();startLiveLogs();
+                    applyRoleRestrictions('team');
+                    const n=gt();lf(n,'Inicio de sesión — Equipo TI','Dashboard','ok');lf(n,'Acceso de solo monitoreo','Auth','warn');lf(n,'Cluster sincronizado','.10/.11','ok');
+                    document.querySelectorAll('#pg-dash .card').forEach((c,i)=>{c.style.animation=`fadeUp .4s ${.06+i*.05}s cubic-bezier(.22,1,.36,1) both`});
+                },600);
+            } else { toast("CREDENCIALES INVÁLIDAS","error"); const b=document.getElementById('master-btn');b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),500); }
+        }
+
+        // UPTIME
+        let us=0;function startUp(){setInterval(()=>{us++;document.getElementById('uptime').textContent=String(Math.floor(us/3600)).padStart(2,'0')+':'+String(Math.floor((us%3600)/60)).padStart(2,'0')+':'+String(us%60).padStart(2,'0')},1000)}
+
+        // CPU MINI CHART
+        function buildCPU(){
+            const mD=[65,72,68,80,85,78,82],sD=[8,10,12,9,11,13,12];
+            ['cpu-m','cpu-s'].forEach((id,idx)=>{
+                const el=document.getElementById(id),data=idx===0?mD:sD;
+                const max=Math.max(...data);
+                el.innerHTML='';data.forEach((v,i)=>{const bar=document.createElement('div');bar.className='cpu-bar';const h=Math.max(18,(v/max)*100);bar.style.height=h+'%';bar.style.animationDelay=i*.08+'s';bar.style.opacity=.5+v/200;el.appendChild(bar)});
+            });
+        }
+
+        // NAV
+        function go(id,el){
+            document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.sb-tab').forEach(n=>n.classList.remove('active'));
+            if(el)el.classList.add('active');
+            document.getElementById('page-title').innerHTML=pageTitles[id]||'Dashboard';
+            document.querySelectorAll(`#${id} .card,#${id} .info-block,#${id} .team-card`).forEach((c,i)=>{c.style.animation='none';c.offsetHeight;c.style.animation=`fadeUp .3s ${i*.03}s cubic-bezier(.22,1,.36,1) both`});
+        }
+
+        // LOGS & LIVE STREAM
+        let fc=0;function gt(){return new Date().toLocaleTimeString('es-HN',{hour12:false})}
+        function lf(t,ev,nd,ty){
+            const c=document.getElementById('log-full'),bc=ty==='ok'?'b-ok':ty==='warn'?'b-warn':'b-err',bt=ty==='ok'?'OK':ty==='warn'?'WARN':'ERR';
+            const r=document.createElement('div');r.className='log-r';r.style.animation='logReveal .4s cubic-bezier(.22,1,.36,1) both, logGlow 2.5s ease-out';
+            r.innerHTML=`<span class="log-t">${t}</span><span class="log-e">${ev}</span><span class="log-n">${nd}</span><span><span class="b ${bc}">${bt}</span></span>`;
+            if(c){c.insertBefore(r,c.firstChild);if(c.children.length>25)c.lastChild.remove()}
+            const ml=document.getElementById('mini-log');if(ml){const m=document.createElement('div');m.style.cssText='font-size:.52rem;color:var(--text-muted);display:flex;gap:6px;align-items:center;padding:3px 6px;border-radius:6px;margin-left:-6px;animation:logReveal .4s cubic-bezier(.22,1,.36,1), logGlowMini 2.5s ease-out forwards';m.innerHTML=`<span style="font-family:monospace;font-weight:700;font-size:.48rem;color:var(--primary-l)">${t}</span><span style="color:var(--text);font-weight:600">${ev}</span>`;ml.insertBefore(m,ml.firstChild);if(ml.children.length>5)ml.lastChild.remove()}
+        }
+        function addLog(ev,nd,ty){const t=gt();lf(t,ev,nd,ty);toast(ev,ty==='ok'?'success':'error')}
+
+        function doPing(){
+            toast('Ejecutando ping a VIP...','info');
+            fetch('/api/ping')
+                .then(r=>r.json())
+                .then(d=>{
+                    const t=gt();
+                    if(d.code===0){
+                        const lines=d.output.split('\n');
+                        const stats=lines.find(l=>l.includes('avg'));
+                        const ms=stats?stats.match(/\/([\d.]+)\//)?.[1]+'ms':'OK';
+                        lf(t,'Ping VIP exitoso — '+ms,'VIP','ok');
+                        toast('Ping exitoso — '+ms,'success');
+                    } else {
+                        lf(t,'Ping VIP fallido — Host inalcanzable','VIP','err');
+                        toast('Ping fallido','error');
+                    }
+                })
+                .catch(()=>{lf(gt(),'Error conectando a la API','API','err');toast('Error de conexion','error');});
+        }
+
+        function doScan(){
+            toast('Escaneando puertos...','info');
+            fetch('/api/scan')
+                .then(r=>r.json())
+                .then(d=>{
+                    const names={22:'SSH',80:'HTTP',112:'VRRP',443:'HTTPS',8080:'API'};
+                    const icons={22:'fa-terminal',80:'fa-globe',112:'fa-network-wired',443:'fa-lock',8080:'fa-code'};
+                    const t=gt();
+                    let open=0,closed=0;
+                    let rows='';
+                    Object.entries(d.ports).forEach(([p,s])=>{
+                        const name=names[p]||p;
+                        const ic=icons[p]||'fa-circle';
+                        const isOpen=s==='open';
+                        if(isOpen) open++; else closed++;
+                        lf(t,name+' :'+p+' — '+s.toUpperCase(),name,isOpen?'ok':'err');
+                        rows+=`<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:${isOpen?'rgba(16,185,129,0.06)':'rgba(239,68,68,0.06)'};border:1px solid ${isOpen?'rgba(16,185,129,0.15)':'rgba(239,68,68,0.15)'};transition:transform .2s" onmouseover="this.style.transform='translateX(4px)'" onmouseout="this.style.transform='none'">
+                            <div style="width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:${isOpen?'rgba(16,185,129,0.1)':'rgba(239,68,68,0.1)'}"><i class="fa-solid ${ic}" style="color:${isOpen?'#10b981':'#ef4444'};font-size:.85rem"></i></div>
+                            <div style="flex:1"><div style="font-weight:800;font-size:.8rem;color:#0f172a">${name}</div><div style="font-size:.65rem;color:#64748b;font-family:monospace;font-weight:600">Puerto ${p}</div></div>
+                            <div style="padding:4px 12px;border-radius:8px;font-size:.6rem;font-weight:800;letter-spacing:.5px;background:${isOpen?'#ecfdf5':'#fef2f2'};color:${isOpen?'#10b981':'#ef4444'};border:1px solid ${isOpen?'#a7f3d0':'#fecaca'}">${isOpen?'OPEN':'CLOSED'}</div>
+                        </div>`;
+                    });
+                    // Crear modal
+                    const overlay=document.createElement('div');
+                    overlay.style.cssText='position:fixed;inset:0;z-index:30000;background:rgba(0,0,0,0.4);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;animation:fadeIn .3s ease';
+                    overlay.onclick=e=>{if(e.target===overlay){overlay.style.opacity='0';setTimeout(()=>overlay.remove(),300)}};
+                    overlay.innerHTML=`<div style="background:white;border-radius:20px;padding:28px;width:380px;max-width:90vw;box-shadow:0 25px 60px rgba(0,0,0,0.15);animation:fadeUp .4s cubic-bezier(.22,1,.36,1)">
+                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+                            <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#1089D3,#06b6d4);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-radar" style="color:white;font-size:1.1rem"></i></div>
+                            <div><div style="font-weight:900;font-size:1rem;color:#0f172a">Escaneo de Puertos</div><div style="font-size:.7rem;color:#64748b;font-weight:600">VIP 192.168.1.100 — ${t}</div></div>
+                        </div>
+                        <div style="display:flex;gap:10px;margin-bottom:18px">
+                            <div style="flex:1;text-align:center;padding:10px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0"><div style="font-size:1.4rem;font-weight:900;color:#10b981">${open}</div><div style="font-size:.6rem;font-weight:700;color:#059669;text-transform:uppercase;letter-spacing:.5px">Abiertos</div></div>
+                            <div style="flex:1;text-align:center;padding:10px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca"><div style="font-size:1.4rem;font-weight:900;color:#ef4444">${closed}</div><div style="font-size:.6rem;font-weight:700;color:#dc2626;text-transform:uppercase;letter-spacing:.5px">Cerrados</div></div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:8px">${rows}</div>
+                        <button onclick="this.closest('div[style*=fixed]').style.opacity='0';setTimeout(()=>this.closest('div[style*=fixed]').remove(),300)" style="width:100%;margin-top:18px;padding:12px;border-radius:12px;border:none;background:linear-gradient(135deg,#1089D3,#06b6d4);color:white;font-weight:800;font-size:.8rem;cursor:pointer;box-shadow:0 4px 15px rgba(16,137,211,0.25)">Cerrar</button>
+                    </div>`;
+                    document.body.appendChild(overlay);
+                    toast(open+' abiertos, '+closed+' cerrados','success');
+                })
+                .catch(()=>{lf(gt(),'Error conectando a la API','API','err');toast('Error de conexion','error');});
+        }
+
+        // FAILOVER & RESTORE
+        let manualOverride = false;
+        function doFailover(){
+            toast('Enviando failover al servidor...','info');
+            fetch('/api/failover')
+                .then(r => r.json())
+                .then(d => {
+                    if(d.status==='ok'){
+                        manualOverride = false;
+                        const t=gt();
+                        lf(t,'FAILOVER — Comando enviado al Maestro','API','err');
+                        lf(t,'Nginx detenido en .10','Keepalived','err');
+                        toast('Failover ejecutado en el servidor','error');
+                    }
+                })
+                .catch(() => toast('Error: no se pudo conectar a la API','error'));
+        }
+        function doRestore(){
+            toast('Restaurando servidor maestro...','info');
+            fetch('/api/restore')
+                .then(r => r.json())
+                .then(d => {
+                    if(d.status==='ok'){
+                        manualOverride = false;
+                        const t=gt();
+                        lf(t,'RESTORE — Comando enviado al Maestro','API','ok');
+                        lf(t,'Nginx iniciado en .10','Keepalived','ok');
+                        toast('Restauración ejecutada en el servidor','success');
+                    }
+                })
+                .catch(() => toast('Error: no se pudo conectar a la API','error'));
+        }
+
+        function startLiveLogs(){
+            const evts=[
+                {e:'VRRP Advert enviado',n:'.10',t:'ok'},
+                {e:'HTTP 200 OK GET /',n:'Servidor Web',t:'ok'},
+                {e:'UFW Block TCP 22',n:'Firewall',t:'warn'},
+                {e:'Keepalived Health Check',n:'VIP',t:'ok'},
+                {e:'Heartbeat sincronizado',n:'.10/.11',t:'ok'},
+                {e:'Rechazo paquete ICMP',n:'Firewall',t:'warn'}
+            ];
+            setInterval(()=>{if(Math.random()>.4){const r=evts[Math.floor(Math.random()*evts.length)];lf(gt(),r.e,r.n,r.t)}},3000);
+        }
+
+        // Detección de estado del cluster
+        let lastNode = null;
+        let demoMode = false;
+        let realCheckInterval = null;
+
+        async function checkRealState() {
+            if (location.protocol === 'file:') {
+                if (!demoMode && !manualOverride) {
+                    demoMode = true;
+                    runDemoCycle();
+                }
+                clearInterval(realCheckInterval);
+                return;
+            }
+            try {
+                const start = Date.now();
+                const res = await fetch('/identidad.json?t=' + start, {
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
+                });
+
+                if (!res.ok) throw new Error("Sin acceso al cluster");
+
+                const data = await res.json();
+                const ping = Date.now() - start;
+
+                document.getElementById('ping-val').textContent = ping + 'ms';
+                const tag = document.getElementById('node-id-tag');
+                if(tag) tag.textContent = 'MODO: ' + data.node.toUpperCase();
+
+                if (data.node !== lastNode) {
+                    setUIState(data.node);
+                    lastNode = data.node;
+                }
+                demoMode = false;
+            } catch (e) {
+            }
+        }
+
+        // Ciclo de demostración
+        function runDemoCycle() {
+            document.getElementById('ping-val').textContent = 'demo';
+            const tag = document.getElementById('node-id-tag');
+            if(tag) tag.textContent = 'MODO: SIMULACIÓN';
+            setUIState('maestro');
+        }
+
+        realCheckInterval = setInterval(checkRealState, 1000);
+
+        function setUIState(active) {
+            const mn = document.getElementById('m-n');
+            const sn = document.getElementById('s-n');
+            const tm = document.getElementById('tp-m');
+            const tb = document.getElementById('tp-b');
+
+            if (active === 'maestro') {
+                mn.classList.remove('dead'); mn.classList.add('master');
+                sn.classList.remove('master'); 
+                if(tm) { tm.classList.add('hl'); tm.classList.remove('tp-dead'); }
+                if(tb) { tb.classList.remove('hl'); }
+            } else {
+                mn.classList.remove('master'); mn.classList.add('dead');
+                sn.classList.add('master');
+                if(tm) { tm.classList.remove('hl'); tm.classList.add('tp-dead'); }
+                if(tb) { tb.classList.add('hl'); }
+            }
+        }
+
+        startLiveLogs();
+        checkRealState();
+    </script>
+</body>
+</html>

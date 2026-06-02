@@ -1,0 +1,25 @@
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Configuracion de editores
+.vscode/
+.idea/
+
+# Temporales
+*.tmp
+*.temp
+*.log
+
+# Comprimidos generados
+*.zip
+*.rar
+*.7z
+
+# Dependencias futuras
+node_modules/
+
+# Variables de entorno
+.env
+.env.local
